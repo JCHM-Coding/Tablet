@@ -146,30 +146,56 @@ def _apply_keymap_defaults():
 
 
 def start_deferred(delay=0.05):
-    """Start the tablet mode from a timer, with the main 3D area as the
-    context. Starting it from the sidebar (N panel) region fails because
-    the fullscreen hides that very region."""
+    """Restore a manually maximized area BEFORE invoking Tablet's modal.
+    Both autostart and the Start button use this same path."""
     tries = [0]
+    restore_requested = [False]
 
     def _go():
         if running:
-            return
+            return None
+
         win, area, region = _view3d_override()
         if area is None:
-            # Blender is still loading (or the 3D view is not there yet):
-            # try again for a while instead of giving up
             tries[0] += 1
             if tries[0] < 240:
-                _defer(_go, 0.5)
-            else:
-                print("NomadUI: there is no 3D viewport to start in")
-            return
+                return 0.5
+            print("NomadUI: there is no 3D viewport to start in")
+            return None
+
+        # A manually maximized area must be restored before Tablet's modal
+        # handler is installed. Starting the modal first causes its first
+        # TIMER event to race Blender's screen transition.
+        if win.screen.show_fullscreen:
+            if not restore_requested[0]:
+                try:
+                    with bpy.context.temp_override(
+                            window=win, screen=win.screen,
+                            area=area, region=region):
+                        bpy.ops.screen.screen_full_area(
+                            'INVOKE_DEFAULT', use_hide_panels=True)
+                    restore_requested[0] = True
+                except (RuntimeError, AttributeError, ReferenceError) as exc:
+                    print(f"NomadUI: could not restore maximized area: {exc}")
+                    return None
+            tries[0] += 1
+            if tries[0] < 80:
+                return 0.05
+            print("NomadUI: maximized area did not restore; "
+                  "Tablet was not started")
+            return None
+
         for sc in bpy.data.scenes:
             sc.nomad_ui_active = False         # stale flag from before
-        with bpy.context.temp_override(window=win, area=area,
-                                       region=region):
+        with bpy.context.temp_override(window=win, screen=win.screen,
+                                       area=area, region=region):
             bpy.ops.nomad.modal('INVOKE_DEFAULT')
-    _defer(_go, delay)
+        return None
+
+    try:
+        bpy.app.timers.register(_go, first_interval=delay)
+    except (RuntimeError, ValueError):
+        pass
 
 
 def _finish_exit():

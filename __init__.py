@@ -284,12 +284,7 @@ def _autostart_wanted():
 
 def _start_modal():
     try:
-        win, area, region = sculpt_popups._view3d_override()
-        if area is None:
-            return
-        with bpy.context.temp_override(window=win, area=area,
-                                       region=region):
-            bpy.ops.nomad.modal('INVOKE_DEFAULT')
+        modal.start_deferred()
     except Exception as exc:
         print(f"NomadUI autostart: {exc!r}")
 
