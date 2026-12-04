@@ -203,8 +203,9 @@ def _direction_glyph(context):
 def sliders(w, h):
     """Sliders apilados a la IZQUIERDA: Size arriba, Strength debajo.
     Mismo ancho y alineación que los botones."""
-    x1 = MARGIN + 4
-    x2 = x1 + BTN
+    right = bool(getattr(bpy.context.scene, "nomad_sidebar_right", False))
+    x2 = (w - MARGIN - 4) if right else (MARGIN + 4 + BTN)
+    x1 = x2 - BTN
     sy2 = h - BAR_H - TOP_GAP
     sy1 = sy2 - SLIDER_H
     ty2 = sy1 - SLIDER_GAP
@@ -619,8 +620,9 @@ def _side_for(mode, w, h):
     """Left-bar buttons, stacked under the sliders of the mode."""
     context = bpy.context
     n = len(SLIDERS.get(mode, ()))
-    x1 = MARGIN + 4
-    x2 = x1 + BTN
+    right = bool(getattr(context.scene, "nomad_sidebar_right", False))
+    x2 = (w - MARGIN - 4) if right else (MARGIN + 4 + BTN)
+    x1 = x2 - BTN
     rects = sliders(w, h, n) if n else []
     y = (rects[-1][1] - SIDE_GAP) if rects else (h - BAR_H - TOP_GAP)
     out = []

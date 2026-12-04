@@ -1077,19 +1077,28 @@ def shared_on(context, key):
     return False
 
 
+def _open_timeline_panel(panel_name):
+    from . import top_bar
+    if top_bar._clip_ctx[0]:
+        from . import clip_panels
+        clip_panels.open_dope_popup(panel_name)
+    else:
+        from .sculpt_popups import open_panel_deferred
+        open_panel_deferred(panel_name)
+
+
 def shared_action(context, key):
-    from .sculpt_popups import open_panel_deferred
     sc = context.scene
     if key == "search":
         sc.nomad_tl_search_on = not sc.nomad_tl_search_on
         if sc.nomad_tl_search_on:
-            open_panel_deferred("NOMAD_PT_tl_search")
+            _open_timeline_panel("NOMAD_PT_tl_search")
         else:
             sc.nomad_tl_search = ""
     elif key == "sfield":
-        open_panel_deferred("NOMAD_PT_tl_search")
+        _open_timeline_panel("NOMAD_PT_tl_search")
     elif key == "filter":
-        open_panel_deferred("NOMAD_PT_tl_filters")
+        _open_timeline_panel("NOMAD_PT_tl_filters")
     drop_caches()
 
 
@@ -1102,14 +1111,13 @@ def _push(msg):
 
 def _tb_action(context, key, w):
     """Actions of the Dope Sheet rows."""
-    from .sculpt_popups import open_panel_deferred
     sc = context.scene
     if _ds_mode(context) == 'GPENCIL':
         from . import dope_gp
         if dope_gp.action(context, key, w):
             return
     if key in _DS_PANELS:
-        open_panel_deferred(_DS_PANELS[key])
+        _open_timeline_panel(_DS_PANELS[key])
         return
     if key in SHARED_KEYS:
         shared_action(context, key)

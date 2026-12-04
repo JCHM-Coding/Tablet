@@ -76,24 +76,51 @@ def _quads(context):
     return out
 
 
+def _sidebar_edges(context, w, h):
+    """Measure the final visible sidebar rectangles on each side."""
+    from . import panels, tool_sidebar
+
+    rects = []
+    try:
+        rects.extend(tuple(b[:4]) for b in panels._side_for(
+            context.mode, w, h))
+    except Exception:
+        pass
+    try:
+        rects.extend(tuple(s[1]) for s in panels._slider_specs(
+            context, w, h))
+    except Exception:
+        pass
+    try:
+        rects.extend(tuple(b[:4]) for b in tool_sidebar._layout(
+            context, w, h))
+    except Exception:
+        pass
+
+    left = [r[2] for r in rects if (r[0] + r[2]) * 0.5 < w * 0.5]
+    right = [r[0] for r in rects if (r[0] + r[2]) * 0.5 >= w * 0.5]
+    return max(left, default=0.0), min(right, default=w)
+
+
 def _items(context, w, h):
     sc = context.scene
-    left = getattr(sc, "nomad_sidebar_left", False)
     gizmo_left = getattr(sc, "nomad_nav_gizmo_corner",
                          'TOP_RIGHT') == 'TOP_LEFT'
+    from . import fav_bar
+
+    # Base clearance when no sidebar occupies the gizmo's side. When one
+    # does, measure its actual edge so an inactive/empty column reserves
+    # no phantom row of space.
+    clearance = 18.0
+    left_edge, right_edge = _sidebar_edges(context, w, h)
     if gizmo_left:
-        from . import fav_bar
-        rm_edge = (8 if left else co.RIGHT_MARGIN) \
-            + fav_bar.left_offset(context)
-        if left:
-            from . import panels
-            rm_edge += panels.BTN + panels.PAD
+        rm_edge = clearance + fav_bar.left_offset(context)
+        if left_edge:
+            rm_edge = max(rm_edge, left_edge + clearance)
     else:
-        rm_edge = (8 if left else co.RIGHT_MARGIN) + co._fav_shift(context)
-        if getattr(sc, "nomad_sidebar_right", False):
-            from . import panels
-            rm_edge += (panels.BTN + panels.PAD) * (
-                1 if left else 2)
+        rm_edge = clearance + fav_bar.right_offset(context)
+        if right_edge < w:
+            rm_edge = max(rm_edge, w - right_edge + clearance)
     quad = is_quad(_area(context))
     qp = _quad_props(_area(context)) if quad else None
     lock = bool(qp.lock_rotation) if qp is not None else True

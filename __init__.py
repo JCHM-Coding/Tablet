@@ -20,20 +20,19 @@ from . import (safety, drawing, top_bar, modal, panels, modifiers_panel,
                render_view_panels, color_overlay, brush_shelf, tool_sidebar,
                expand, sculpt_panels, object_panels, mesh_panels,
                pose_panels, gp_panels, texture_panels, paint_panels,
-               curve_panels, data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui,
+               curve_panels, data_panels, sequencer_panels, clip_dope, viewport_ui,
                outliner_gpu, fav_bar, asset_gpu, assets_panels, editors, anim_options,
                style, fav_bar, nav_gizmo, timeline_ext, graph_ext, nla_ext, driver_ext,
-               requirements, pose_assets, requirements, pose_assets, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save,
-               retopo, graph_ext)
+               requirements, pose_assets, requirements, pose_assets, clip_panels, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save, graph_ext)
 
 MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            render_view_panels, color_overlay, brush_shelf, tool_sidebar,
            expand, sculpt_panels, object_panels, mesh_panels, pose_panels,
            gp_panels, texture_panels, paint_panels, curve_panels,
-           data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui, outliner_gpu,
+           data_panels, sequencer_panels, clip_dope, viewport_ui, outliner_gpu,
            asset_gpu, pose_assets, assets_panels, editors, timeline_ext,
            anim_options, fav_bar, nla_ext, driver_ext, graph_panels,
-           ds_panels, dope_gp, edit_ops, surface_move, startup_save, retopo)
+           ds_panels, dope_gp, edit_ops, surface_move, startup_save, clip_panels)
 
 MODULES = tuple(dict.fromkeys(MODULES))
 # ----------------------------------------------------------------------
@@ -163,8 +162,6 @@ class NomadPreferences(bpy.types.AddonPreferences):
             box.label(text="Tablet interface layout")
             col = box.column(align=True)
             col.prop(sc, "nomad_sidebar_left")
-            if hasattr(sc, "nomad_sidebar_right"):
-                col.prop(sc, "nomad_sidebar_right")
             col.separator()
             col.prop(sc, "nomad_undo_pos", text="Undo / Redo")
             col.prop(sc, "nomad_nav_gizmo", text="Navigate Gizmo")
@@ -256,7 +253,7 @@ def _ready():
         return False
 
 
-def _when_ready(fn, first=3.0, tries=30):
+def _when_ready(fn, first=3.0, tries=240):
     count = [0]
 
     def _run():
@@ -287,12 +284,7 @@ def _autostart_wanted():
 
 def _start_modal():
     try:
-        win, area, region = sculpt_popups._view3d_override()
-        if area is None:
-            return
-        with bpy.context.temp_override(window=win, area=area,
-                                       region=region):
-            bpy.ops.nomad.modal('INVOKE_DEFAULT')
+        modal.start_deferred()
     except Exception as exc:
         print(f"NomadUI autostart: {exc!r}")
 
@@ -515,9 +507,6 @@ def register():
         description="Where the Undo / Redo pill sits at the bottom",
         items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
                ('RIGHT', "Right", "")])
-    bpy.types.Scene.nomad_sidebar_right = bpy.props.BoolProperty(
-        name="Tool Sidebar on Right", default=False,
-        description="Move the main tool sidebar to the right edge")
     bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
         name="Navigate Gizmo Position", default='TOP_RIGHT',
         description="Top corner of the viewport for the navigation gizmo",

@@ -2,8 +2,7 @@
 import addon_utils
 import bpy
 
-REQUIRED = (("Pose Library", "pose_library"), ("Ucupaint", "ucupaint"),
-            ("RetopoFlow", "retopoflow"))
+REQUIRED = (("Pose Library", "pose_library"), ("Ucupaint", "ucupaint"))
 
 
 def enabled(token):

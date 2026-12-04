@@ -96,35 +96,42 @@ def event(context, event, op):
     my = (event.mouse_y - region.y) / s
     top_bar._clip_ctx[0] = True
     try:
-        if event.type == 'MOUSEMOVE':
-            top_bar.mouse = panels.mouse = (mx, my)
-            if dragging:
-                top_bar.scrub_drag(area, mx, my)
-                area.tag_redraw()
-                return True
-            return False
-        if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
-            if my > top_bar.timeline_height(context) + 6:
-                return False                  # the editor, not the strip
-            top_bar.mouse = panels.mouse = (mx, my)
-            if top_bar.scrub_click(area, mx, my, op):
-                _last[0] = area
-                area.tag_redraw()
-                return True
-            return False
-        if event.type == 'LEFTMOUSE' and event.value == 'RELEASE' and dragging:
-            top_bar.scrub_release()
-            _last[0] = None
-            area.tag_redraw()
-            return True
-        if event.type in {'WHEELUPMOUSE', 'WHEELDOWNMOUSE'}:
-            if my > top_bar.timeline_height(context) + 6:
+        # The standalone modal is launched with a window-only override. Resolve
+        # the editor under the pointer and restore its full area/region context
+        # before calling timeline code (which uses bpy.context internally).
+        with context.temp_override(window=context.window,
+                                   screen=context.window.screen,
+                                   area=area, region=region):
+            if event.type == 'MOUSEMOVE':
+                top_bar.mouse = panels.mouse = (mx, my)
+                if dragging:
+                    top_bar.scrub_drag(area, mx, my)
+                    area.tag_redraw()
+                    return True
                 return False
-            from . import timeline_ext
-            d = 1 if event.type == 'WHEELUPMOUSE' else -1
-            if timeline_ext.wheel(area, region, mx, my, d):
+            if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
+                if my > top_bar.timeline_height(bpy.context) + 6:
+                    return False                  # the editor, not the strip
+                top_bar.mouse = panels.mouse = (mx, my)
+                if top_bar.scrub_click(area, mx, my, op):
+                    _last[0] = area
+                    area.tag_redraw()
+                    return True
+                return False
+            if (event.type == 'LEFTMOUSE' and event.value == 'RELEASE'
+                    and dragging):
+                top_bar.scrub_release()
+                _last[0] = None
                 area.tag_redraw()
                 return True
+            if event.type in {'WHEELUPMOUSE', 'WHEELDOWNMOUSE'}:
+                if my > top_bar.timeline_height(bpy.context) + 6:
+                    return False
+                from . import timeline_ext
+                d = 1 if event.type == 'WHEELUPMOUSE' else -1
+                if timeline_ext.wheel(area, region, mx, my, d):
+                    area.tag_redraw()
+                    return True
     finally:
         top_bar._clip_ctx[0] = False
     return False
