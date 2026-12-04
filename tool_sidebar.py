@@ -267,7 +267,6 @@ BUTTONS_BY_MODE = {
     ],
     'EDIT_MESH': [
         ("qf", "Q", "Quick Favorites (Q)", None),
-        ("rf", "Ⓡ", "RetopoFlow", "NOMAD_PT_retopo"),
         ("me_select", "☑", "Select", "NOMAD_PT_mesh_select"),
         ("me_delete", "⌫", "Delete", "NOMAD_PT_mesh_delete"),
         ("me_uv", "▥", "UV", "NOMAD_PT_mesh_uv"),
@@ -519,10 +518,18 @@ def _tooldefs(context):
         if "discovery" not in _warned:
             _warned.add("discovery")
             print(f"NomadUI tools: discovery failed: {exc!r}")
+    # Keep external toolbar integrations out of Tablet's native tool list.
+    blocked = ("boxcutter", "box_cutter", "hardops", "hops",
+               "retopoflow", "retopo_flow")
+    out = {tool_id: item for tool_id, item in out.items()
+           if not any(token in str(tool_id).casefold()
+                      or token in str(getattr(item, "label", "")).casefold()
+                      for token in blocked)}
     if out:
         _tools_cache[key] = out
         print(f"NomadUI tools {key} ({len(out)}): {sorted(out)}")
     return out
+
 
 def _desc(item):
     idname = getattr(item, "idname", None)
@@ -768,9 +775,6 @@ def _layout(context, w, h):
 
 
 def _visible(key, context):
-    if key == "rf":
-        from . import requirements
-        return requirements.enabled("retopoflow")
     if key == "fav" and getattr(context.scene, "nomad_fav_bar", False):
         return False                    # the favorites strip replaces it
     if key == "tp_stencil":

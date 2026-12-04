@@ -78,22 +78,21 @@ def _quads(context):
 
 def _items(context, w, h):
     sc = context.scene
-    left = getattr(sc, "nomad_sidebar_left", False)
+    secondary_left = bool(getattr(sc, "nomad_sidebar_left", False))
+    main_right = bool(getattr(sc, "nomad_sidebar_right", False))
     gizmo_left = getattr(sc, "nomad_nav_gizmo_corner",
                          'TOP_RIGHT') == 'TOP_LEFT'
+    from . import fav_bar, panels
+    bar_width = panels.BTN + panels.PAD
+    # Reserve space on the edge where the toolbars are actually placed.
     if gizmo_left:
-        from . import fav_bar
-        rm_edge = (8 if left else co.RIGHT_MARGIN) \
-            + fav_bar.left_offset(context)
-        if left:
-            from . import panels
-            rm_edge += panels.BTN + panels.PAD
+        rm_edge = 8 + fav_bar.left_offset(context)
+        if not main_right:
+            rm_edge += bar_width * (2 if secondary_left else 1)
     else:
-        rm_edge = (8 if left else co.RIGHT_MARGIN) + co._fav_shift(context)
-        if getattr(sc, "nomad_sidebar_right", False):
-            from . import panels
-            rm_edge += (panels.BTN + panels.PAD) * (
-                1 if left else 2)
+        rm_edge = 8 + fav_bar.right_offset(context)
+        if main_right:
+            rm_edge += bar_width * (1 if secondary_left else 2)
     quad = is_quad(_area(context))
     qp = _quad_props(_area(context)) if quad else None
     lock = bool(qp.lock_rotation) if qp is not None else True

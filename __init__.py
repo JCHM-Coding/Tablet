@@ -23,8 +23,7 @@ from . import (safety, drawing, top_bar, modal, panels, modifiers_panel,
                curve_panels, data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui,
                outliner_gpu, fav_bar, asset_gpu, assets_panels, editors, anim_options,
                style, fav_bar, nav_gizmo, timeline_ext, graph_ext, nla_ext, driver_ext,
-               requirements, pose_assets, requirements, pose_assets, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save,
-               retopo, graph_ext)
+               requirements, pose_assets, requirements, pose_assets, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save, graph_ext)
 
 MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            render_view_panels, color_overlay, brush_shelf, tool_sidebar,
@@ -33,7 +32,7 @@ MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui, outliner_gpu,
            asset_gpu, pose_assets, assets_panels, editors, timeline_ext,
            anim_options, fav_bar, nla_ext, driver_ext, graph_panels,
-           ds_panels, dope_gp, edit_ops, surface_move, startup_save, retopo)
+           ds_panels, dope_gp, edit_ops, surface_move, startup_save)
 
 MODULES = tuple(dict.fromkeys(MODULES))
 # ----------------------------------------------------------------------
