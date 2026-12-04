@@ -141,7 +141,7 @@ def start_deferred(delay=0.05):
             # Blender is still loading (or the 3D view is not there yet):
             # try again for a while instead of giving up
             tries[0] += 1
-            if tries[0] < 40:
+            if tries[0] < 240:
                 _defer(_go, 0.5)
             else:
                 print("NomadUI: there is no 3D viewport to start in")
