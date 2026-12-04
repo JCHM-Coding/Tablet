@@ -604,7 +604,7 @@ def unregister():
     for name in ("nomad_ui_active", "nomad_scrub_visible",
                  "nomad_color_overlay", "nomad_nav_gizmo",
                  "nomad_fav_bar", "nomad_undo_pos",
-                 "nomad_nav_gizmo_corner"):
+                 "nomad_sidebar_right", "nomad_nav_gizmo_corner"):
         if hasattr(bpy.types.Scene, name):
             delattr(bpy.types.Scene, name)
 
