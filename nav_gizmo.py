@@ -84,15 +84,16 @@ def _items(context, w, h):
                          'TOP_RIGHT') == 'TOP_LEFT'
     from . import fav_bar, panels
     bar_width = panels.BTN + panels.PAD
-    # Reserve space on the edge where the toolbars are actually placed.
+    left_count = ((1 if secondary_left else 0) if main_right
+                  else (2 if secondary_left else 1))
+    right_count = ((1 if secondary_left else 2) if main_right
+                   else (0 if secondary_left else 1))
     if gizmo_left:
-        rm_edge = 8 + fav_bar.left_offset(context)
-        if not main_right:
-            rm_edge += bar_width * (2 if secondary_left else 1)
+        rm_edge = (8 if left_count else co.RIGHT_MARGIN) \
+            + fav_bar.left_offset(context) + left_count * bar_width
     else:
-        rm_edge = 8 + fav_bar.right_offset(context)
-        if main_right:
-            rm_edge += bar_width * (1 if secondary_left else 2)
+        rm_edge = (8 if right_count else co.RIGHT_MARGIN) \
+            + fav_bar.right_offset(context) + right_count * bar_width
     quad = is_quad(_area(context))
     qp = _quad_props(_area(context)) if quad else None
     lock = bool(qp.lock_rotation) if qp is not None else True
