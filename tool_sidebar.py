@@ -267,6 +267,7 @@ BUTTONS_BY_MODE = {
     ],
     'EDIT_MESH': [
         ("qf", "Q", "Quick Favorites (Q)", None),
+        ("rf", "Ⓡ", "RetopoFlow", "NOMAD_PT_retopo"),
         ("me_select", "☑", "Select", "NOMAD_PT_mesh_select"),
         ("me_delete", "⌫", "Delete", "NOMAD_PT_mesh_delete"),
         ("me_uv", "▥", "UV", "NOMAD_PT_mesh_uv"),
@@ -767,6 +768,9 @@ def _layout(context, w, h):
 
 
 def _visible(key, context):
+    if key == "rf":
+        from . import requirements
+        return requirements.enabled("retopoflow")
     if key == "fav" and getattr(context.scene, "nomad_fav_bar", False):
         return False                    # the favorites strip replaces it
     if key == "tp_stencil":
