@@ -36,7 +36,7 @@ MODE_LABEL = {'TIMELINE': "Timeline", 'DOPESHEET': "Dope Sheet",
               'GRAPH': "Graph Editor", 'NLA': "NLA", 'DRIVERS': "Drivers"}
 DS_MODE_LABEL = {'DOPESHEET': "Dope Sheet", 'ACTION': "Action Editor",
                  'SHAPEKEY': "Shape Key Editor", 'GPENCIL': "Grease Pencil",
-                 'MASK': "Mask (Movie Clip Editor)", 'CACHE': "Cache File"}
+                 'MASK': "Mask", 'CACHE': "Cache File"}
 _SOON = {}
 
 COL_ROW_A = (0.17, 0.17, 0.20, 1.0)
@@ -153,7 +153,7 @@ def expanded(context):
     from . import top_bar
     sc = context.scene
     return bool(_mode(context) != 'TIMELINE'
-                and getattr(sc, "nomad_scrub_visible", False)
+                and top_bar.timeline_on(context)
                 and top_bar._scrub_modes(context))
 
 
@@ -306,8 +306,7 @@ def register():
                 "Animation of the shape keys"),
                ('GPENCIL', "Grease Pencil",
                 "Grease Pencil layers and frames"),
-               ('MASK', "Mask (Movie Clip Editor)",
-                "Masks belong to the Movie Clip Editor"),
+               ('MASK', "Mask", "Animation of the masks"),
                ('CACHE', "Cache File", "Animation of the cache files")])
     S.nomad_ds_snap = bpy.props.BoolProperty(name="Snap", default=True)
     S.nomad_ds_snap_mode = bpy.props.EnumProperty(
@@ -396,6 +395,10 @@ def _type_of(fc):
 
 def _label(fc):
     dp = fc.data_path
+    if dp.startswith('layers["'):                     # mask layer property
+        name = dp[len('layers["'):].split('"]', 1)[0]
+        tail = dp.rsplit(".", 1)[-1].replace("_", " ")
+        return f"{name} {tail}"
     if dp.startswith('key_blocks["'):                 # shape key value
         name = dp[len('key_blocks["'):].split('"]', 1)[0]
         tail = dp.rsplit(".", 1)[-1]
@@ -535,6 +538,10 @@ def _owners(context, filtered=True):
         return [(cf, _filter_curves(cf, id_curves(cf), filtered))
                 for cf in bpy.data.cache_files
                 if getattr(cf, "animation_data", None)]
+    if mode == 'MASK':
+        return [(m, _filter_curves(m, id_curves(m), filtered))
+                for m in bpy.data.masks
+                if getattr(m, "animation_data", None)]
     return [(o, transform_curves(o, filtered)) for o in _objects(context)]
 
 
@@ -942,8 +949,6 @@ def _dope_items(context, G):
     r0 = G["rows"][0]
     mode_item = ("mode", DS_MODE_LABEL.get(ds, "Dope Sheet"), 'menu',
                  "Dope Sheet mode")
-    if ds == 'MASK':                              # Movie Clip Editor
-        return _place(r0, [mode_item], True)
     if ds == 'GPENCIL':
         left = [mode_item,
                 ("view", "View", 'menu', "View options"),
@@ -1166,15 +1171,6 @@ def draw(context, w, mx, my):
     hd, rl = G["head"], G["ruler"]
 
     ds = _ds_mode(context)
-    if dope and ds == 'MASK':
-        drawing.rect(0, cy1, w, rl[3], COL_ROW_B)
-        drawing.text(w / 2, (cy1 + rl[3]) / 2 - 7,
-                     f"{DS_MODE_LABEL.get(ds, ds)}: coming soon", size=15,
-                     color=panels.COL_TIP, align='CENTER')
-        _draw_buttons(context, _dope_items(context, G), mx, my,
-                      _dope_is_on)
-        return
-
     rows = _rows(context)
     _scroll = max(0.0, min(_scroll, _max_scroll(len(rows), G)))
     off = int(round(_scroll / ROWH)) * ROWH
@@ -1594,8 +1590,6 @@ def press(context, w, mx, my):
                 _tb_action(context, key, w)
                 return True
         if any(_in(r, mx, my) for r in G["rows"]):
-            return True
-        if _ds_mode(context) == 'MASK':
             return True
     if _in(G["ruler"], mx, my):
         sc.frame_set(int(round(_xf(mx))))

@@ -117,9 +117,9 @@ def _panel(context, w, h, n):
     if side == 'LEFT':
         x1 = panels.MARGIN                   # far left
     else:
-        left = getattr(context.scene, "nomad_sidebar_left", False)
-        x2 = w - (panels.MARGIN + 6 if left
-                  else panels.MARGIN + 4 + panels.BTN + 14)
+        # the closest bar to the edge: the right side bars, if there are
+        # any, move inwards (style._wrap_left shifts them by right_offset)
+        x2 = w - panels.MARGIN
         x1 = x2 - t
     return (x1, y1, x1 + t, y2), True
 

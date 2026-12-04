@@ -16,7 +16,7 @@ def _mesh(context):
         return obj, obj.data
     return None, None
 
-def _section(layout, key, title, closed=False):
+def _section(layout, key, title, closed=True):
     """Sección plegable (layout.panel, 4.1+). Devuelve el layout del
     cuerpo, o None si está plegada. Fallback a box en builds sin panel()."""
     if hasattr(layout, "panel"):
@@ -137,7 +137,7 @@ class NOMAD_PT_dyntopo(bpy.types.Panel):
         # ------------------------------------------------ DYNTOPO
         on = bool(getattr(obj, "use_dynamic_topology_sculpting", False))
         if hasattr(l, "panel"):
-            header, body = l.panel("nomad_dyntopo", default_closed=False)
+            header, body = l.panel("nomad_dyntopo", default_closed=True)
             header.operator("sculpt.dynamic_topology_toggle",
                             text="Dyntopo", icon='MOD_REMESH', depress=on)
         else:
@@ -358,7 +358,7 @@ class NOMAD_PT_texture(bpy.types.Panel):
         if brush is None:
             l.label(text="No active brush", icon='INFO')
             return
-        body = _section(l, "nomad_tex_main", "Texture", closed=False)
+        body = _section(l, "nomad_tex_main", "Texture", closed=True)
         if body is not None:
             _texture_block(body, context, brush, 'TEXTURE')
         body = _section(l, "nomad_tex_mask", "Mask Texture", closed=True)

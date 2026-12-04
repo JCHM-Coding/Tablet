@@ -53,7 +53,21 @@ COL_AUTO_ON = (0.85, 0.25, 0.25, 1.0)
 COL_AUTO_OFF = (0.45, 0.45, 0.5, 1.0)
 
 
+_clip_ctx = [False]          # True while the Clip Editor strip is drawn / used
+
+
+def timeline_on(context):
+    """Is the scrub / dope sheet strip shown? In the 3D view when the
+    Timeline switch is on; in the Movie Clip Editor (clip_dope.py) when its
+    Dope Sheet button is on."""
+    sc = context.scene
+    return bool(getattr(sc, "nomad_scrub_visible", False)
+                or (_clip_ctx[0] and getattr(sc, "nomad_clip_dope", False)))
+
+
 def _scrub_modes(context):
+    if _clip_ctx[0]:
+        return True               # the Clip Editor has no 3D modes
     mode = context.mode
     obj = context.active_object
     return (mode in {'OBJECT', 'POSE'} or
@@ -236,6 +250,8 @@ def _object_menu(op, area):
     from .sculpt_popups import open_menu_deferred
     # the copy of the Object menu whose drag operators (Move, Rotate, Scale...)
     # use the same gesture as in edit mode (see edit_ops.py)
+    from . import edit_ops
+    edit_ops.ensure_proxies()
     proxy = "NOMAD_MT_p_VIEW3D_MT_object"
     open_menu_deferred(proxy if hasattr(bpy.types, proxy)
                        else "VIEW3D_MT_object")
@@ -247,6 +263,8 @@ def _options(op, area):
 
 def _operators(op, area):
     from .sculpt_popups import open_menu_deferred
+    from . import edit_ops
+    edit_ops.ensure_proxies()
     # a menu closes when an item is activated: the next press reaches the
     # viewport, where the armed operator starts (see edit_ops.py)
     open_menu_deferred("NOMAD_MT_edit_operators")
@@ -673,8 +691,7 @@ def scrub_h(context):
 
 def timeline_height(context):
     """Pixels the timeline occupies at the bottom (0 when hidden)."""
-    if (not _scrub_modes(context)
-            or not getattr(context.scene, "nomad_scrub_visible", False)):
+    if not _scrub_modes(context) or not timeline_on(context):
         return 0
     from . import timeline_ext
     return (SCRUB_Y + scrub_h(context) - 4 + CTRL_H
@@ -771,7 +788,7 @@ def scrub_click(area, mx, my, op):
     if not _scrub_modes(context):
         return False
     sc = context.scene
-    if not getattr(sc, "nomad_scrub_visible", False):
+    if not timeline_on(context):
         return False
     from . import timeline_ext
     w = style.region_size(

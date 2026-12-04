@@ -20,20 +20,20 @@ from . import (safety, drawing, top_bar, modal, panels, modifiers_panel,
                render_view_panels, color_overlay, brush_shelf, tool_sidebar,
                expand, sculpt_panels, object_panels, mesh_panels,
                pose_panels, gp_panels, texture_panels, paint_panels,
-               curve_panels, data_panels, sequencer_panels, clip_panels, viewport_ui,
+               curve_panels, data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui,
                outliner_gpu, fav_bar, asset_gpu, assets_panels, editors, anim_options,
                style, fav_bar, nav_gizmo, timeline_ext, graph_ext, nla_ext, driver_ext,
-               requirements, pose_assets, requirements, pose_assets, graph_panels, ds_panels, dope_gp, edit_ops,
+               requirements, pose_assets, requirements, pose_assets, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save,
                graph_ext)
 
 MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            render_view_panels, color_overlay, brush_shelf, tool_sidebar,
            expand, sculpt_panels, object_panels, mesh_panels, pose_panels,
            gp_panels, texture_panels, paint_panels, curve_panels,
-           data_panels, sequencer_panels, clip_panels, viewport_ui, outliner_gpu,
+           data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui, outliner_gpu,
            asset_gpu, pose_assets, assets_panels, editors, timeline_ext,
            anim_options, fav_bar, nla_ext, driver_ext, graph_panels,
-           ds_panels, dope_gp, edit_ops)
+           ds_panels, dope_gp, edit_ops, surface_move, startup_save)
 
 MODULES = tuple(dict.fromkeys(MODULES))
 # ----------------------------------------------------------------------
@@ -155,6 +155,8 @@ class NomadPreferences(bpy.types.AddonPreferences):
         from . import requirements
         l = self.layout
         l.prop(self, "autostart")
+
+        l.operator("nomad.save_startup", icon='FILE_TICK')
 
         box = l.box()
         box.label(text="Interface scale (0 = automatic)")
@@ -562,6 +564,10 @@ def unregister():
         except Exception:
             traceback.print_exc()
 
+    try:
+        drawing.free_offscreens()
+    except Exception:
+        pass
     for cls in reversed(CLASSES + (NOMAD_OT_wait_splash,)):
         try:
             bpy.utils.unregister_class(cls)

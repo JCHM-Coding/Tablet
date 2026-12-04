@@ -44,11 +44,22 @@ def _rna(idname):
     return getattr(getattr(bpy.ops, mod), name).get_rna_type()
 
 
+_names_cache = {}
+_label_cache = {}
+
+
 def _prop_names(idname):
-    try:
-        return {p.identifier for p in _rna(idname).properties}
-    except (AttributeError, KeyError, RuntimeError, ValueError):
-        return set()
+    """Property names of an operator. Cached: the menus ask for every
+    operator each time they are drawn, and .keys() avoids building a Python
+    object for each of its properties."""
+    names = _names_cache.get(idname)
+    if names is None:
+        try:
+            names = set(_rna(idname).properties.keys())
+        except (AttributeError, KeyError, RuntimeError, ValueError):
+            names = set()
+        _names_cache[idname] = names
+    return names
 
 
 def is_drag_op(idname):
@@ -62,10 +73,14 @@ def is_drag_op(idname):
 
 
 def _label(idname):
-    try:
-        return _rna(idname).name or idname
-    except (AttributeError, KeyError, RuntimeError, ValueError):
-        return idname
+    label = _label_cache.get(idname)
+    if label is None:
+        try:
+            label = _rna(idname).name or idname
+        except (AttributeError, KeyError, RuntimeError, ValueError):
+            label = idname
+        _label_cache[idname] = label
+    return label
 
 
 # ----------------------------------------------------------------------
@@ -113,7 +128,8 @@ class _Layout:
     def operator(self, idname, **kw):
         if "." not in idname or not is_drag_op(idname):
             return self._real.operator(idname, **kw)
-        kw.setdefault("text", _label(idname))
+        if "text" not in kw:
+            kw["text"] = _label(idname)
         op = self._real.operator("nomad.arm_op", **kw)
         token = next(_tokens)
         store = {}
@@ -204,6 +220,12 @@ class NOMAD_OT_arm_op(bpy.types.Operator):
 def disarm():
     global armed
     armed = None
+    try:
+        from . import color_overlay
+        color_overlay.clone_armed = False       # the cursor tool uses it
+        color_overlay.clone_label = "Set Clone"
+    except ImportError:
+        pass
 
 
 def _with_release_confirm(idname, kwargs):
@@ -328,22 +350,31 @@ def launch(context, area=None, region=None):
     return True
 
 
-def draw(context, w, h):
-    """Hint while an operator is armed."""
-    global armed
-    if armed is None:
-        return
-    if context.mode != armed.get("mode", context.mode):
-        armed = None                      # another mode: no longer valid
-        return
+def _banner(w, h, text):
     from .top_bar import BAR_H
-    text = f"{armed['label']}: press and drag, release to confirm  (Esc cancels)"
     tw = len(text) * 6.4 + 28
     x1 = (w - tw) / 2
     y2 = h - BAR_H - 18
     style.pill(x1, y2 - 30, x1 + tw, y2, style.COL_PILL_DARK)
     drawing.text(w / 2, y2 - 20, text, size=12, color=panels.COL_GLYPH,
                  align='CENTER')
+
+
+def draw(context, w, h):
+    """Hint while an operator (or the cursor tool) is armed."""
+    global armed
+    from . import color_overlay
+    if color_overlay.clone_armed:
+        _banner(w, h, f"{color_overlay.clone_label}: press and drag, "
+                      f"release to place  (Esc cancels)")
+        return
+    if armed is None:
+        return
+    if context.mode != armed.get("mode", context.mode):
+        armed = None                      # another mode: no longer valid
+        return
+    _banner(w, h, f"{armed['label']}: press and drag, release to confirm  "
+                  f"(Esc cancels)")
 
 
 # ----------------------------------------------------------------------
@@ -369,9 +400,16 @@ def _make_proxy(name):
         "draw": draw})
 
 
-def _build_proxies():
+_todo = []                       # proxies not registered yet
+
+
+def _scan_proxies():
+    """Names only (cheap). The classes are registered later, in small
+    batches after the start-up, or all at once the first time a menu that
+    needs them is opened: registering ~200 menus at start-up was slow."""
     _proxies.clear()
     _proxy_classes.clear()
+    del _todo[:]
     for name in dir(bpy.types):
         if not name.startswith("VIEW3D_MT_"):
             continue
@@ -384,7 +422,32 @@ def _build_proxies():
         if not ok or len(PROXY_PREFIX + name) > 63:
             continue
         _proxies[name] = PROXY_PREFIX + name
-        _proxy_classes.append(_make_proxy(name))
+        _todo.append(name)
+
+
+def _register_some(limit):
+    done = 0
+    while _todo and done < limit:
+        name = _todo.pop()
+        cls = _make_proxy(name)
+        try:
+            bpy.utils.register_class(cls)
+            _proxy_classes.append(cls)
+        except (RuntimeError, ValueError) as exc:
+            print(f"NomadUI operators: proxy {cls.__name__}: {exc}")
+        done += 1
+
+
+def ensure_proxies():
+    """Before opening a menu that is drawn through the proxies."""
+    _register_some(10 ** 6)
+
+
+def _warm():
+    if not _todo:
+        return None
+    _register_some(12)
+    return 0.05
 
 
 class NOMAD_MT_edit_operators(bpy.types.Menu):
@@ -413,12 +476,6 @@ class NOMAD_MT_edit_operators(bpy.types.Menu):
 # press in the viewport (the drag starts there), release to confirm.
 # ----------------------------------------------------------------------
 
-_SURF = [{"snap": True, "snap_elements": {'FACE_PROJECT'}},
-         {"snap": True, "snap_elements": {'FACE'}, "use_snap_project": True},
-         {"snap": True}]
-_SURF_N = [dict(k, snap_align=True) for k in _SURF]
-
-
 def _axis(i):
     c = [False, False, False]
     c[i] = True
@@ -427,13 +484,13 @@ def _axis(i):
 
 
 TOOLS = {   # key: (operator, [argument sets to try in order], label)
-    "cursor": ("view3d.cursor3d", [{"use_depth": True}, {}], "Place Cursor"),
     "move": ("transform.translate", [{}], "Move"),
     "move_x": ("transform.translate", _axis(0), "Move X"),
     "move_y": ("transform.translate", _axis(1), "Move Y"),
     "move_z": ("transform.translate", _axis(2), "Move Z"),
-    "surface": ("transform.translate", _SURF, "Move on Surface"),
-    "surface_n": ("transform.translate", _SURF_N,
+    "surface": ("nomad.surface_move", [{"align": False}],
+                "Move on Surface"),
+    "surface_n": ("nomad.surface_move", [{"align": True}],
                   "Move on Surface + Normals"),
     "rotate": ("transform.rotate", [{}], "Rotate"),
 }
@@ -466,6 +523,16 @@ class NOMAD_OT_arm_tool(bpy.types.Operator):
 
     def execute(self, context):
         global armed
+        if self.tool == "cursor":             # placed on the press, it
+            from . import color_overlay      # follows the finger, and it
+            color_overlay.clone_armed = True  # stays where it is released
+            color_overlay.clone_label = "Place Cursor"
+            armed = None
+            print("NomadUI operators: 3D cursor armed")
+            _dismiss_popup(context)
+            for area in context.screen.areas:
+                area.tag_redraw()
+            return {'FINISHED'}
         item = TOOLS.get(self.tool)
         if item is None:
             return {'CANCELLED'}
@@ -488,18 +555,33 @@ def tool_buttons(layout):
         g.operator("nomad.arm_tool", text=text).tool = key
 
 
+def cursor_sliders(layout, context):
+    """Location and rotation of the 3D cursor, like Item Transform."""
+    from .object_panels import _vec_row
+    cur = context.scene.cursor
+    _vec_row(layout, cur, "location", "Location")
+    rmode = cur.rotation_mode
+    rot = ("rotation_quaternion" if rmode == 'QUATERNION'
+           else "rotation_axis_angle" if rmode == 'AXIS_ANGLE'
+           else "rotation_euler")
+    _vec_row(layout, cur, rot, "Rotation")
+    layout.prop(cur, "rotation_mode", text="")
+    row = layout.row(align=True)
+    row.operator("view3d.snap_cursor_to_center", text="To World Origin")
+    row.operator("view3d.snap_cursor_to_selected", text="To Selected")
+
+
 CLASSES = (NOMAD_OT_arm_op, NOMAD_OT_arm_tool, NOMAD_MT_edit_operators)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    _build_proxies()
-    for cls in _proxy_classes:
-        try:
-            bpy.utils.register_class(cls)
-        except (RuntimeError, ValueError) as exc:
-            print(f"NomadUI operators: proxy {cls.__name__}: {exc}")
+    _scan_proxies()
+    try:                         # a few at a time, once Blender is up
+        bpy.app.timers.register(_warm, first_interval=6.0, persistent=True)
+    except (RuntimeError, ValueError):
+        pass
 
 
 def unregister():
@@ -516,6 +598,7 @@ def unregister():
             pass
     _proxy_classes.clear()
     _proxies.clear()
+    del _todo[:]
     for cls in reversed(CLASSES):
         try:
             bpy.utils.unregister_class(cls)

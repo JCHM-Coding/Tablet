@@ -154,6 +154,13 @@ def left_inset(context):
     return fav_bar.left_offset(context)
 
 
+def right_inset(context):
+    """Width taken by a favorites strip on the right: it is the bar closest
+    to the edge, so the right side bars sit inside of it."""
+    from . import fav_bar
+    return fav_bar.right_offset(context)
+
+
 def top_inset(context):
     from . import fav_bar
     return fav_bar.top_offset(context)
@@ -202,24 +209,31 @@ def _wrap_left(fn, shift):
 
     def wrapped(*args, **kw):
         out = fn(*args, **kw)
-        inset = left_inset(bpy.context)
-        if not inset:
+        inset, rinset = left_inset(bpy.context), right_inset(bpy.context)
+        if not inset and not rinset:
             return out
-        return shift(out, inset, args[1])
+        return shift(out, inset, args[1], rinset)
     wrapped._nomad_left = True
     return wrapped
 
 
-def _shift_side(out, d, w):
-    return [((b[0] + d, b[1], b[2] + d, b[3]) + tuple(b[4:]))
-            if b[0] < w / 2 else b for b in out]
+def _shift_side(out, d, w, r=0):
+    """Left columns move right by d (strip on the left), right columns move
+    left by r (strip on the right)."""
+    res = []
+    for b in out:
+        dx = d if b[0] < w / 2 else -r
+        res.append(((b[0] + dx, b[1], b[2] + dx, b[3]) + tuple(b[4:]))
+                   if dx else b)
+    return res
 
 
-def _shift_sliders(out, d, w):
+def _shift_sliders(out, d, w, r=0):
     res = []
     for s in out:
         x1, y1, x2, y2 = s[1]
-        res.append((s[0], (x1 + d, y1, x2 + d, y2)) + tuple(s[2:]))
+        dx = d if x1 < w / 2 else -r
+        res.append((s[0], (x1 + dx, y1, x2 + dx, y2)) + tuple(s[2:]))
     return res
 
 

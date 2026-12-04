@@ -1,15 +1,27 @@
-# Movie Clip Editor (also used for masks): what the Video Sequencer got.
+# Movie Clip Editor: what the Video Sequencer got.
 #   - a "Render" tab in the sidebar (N panel) with Render and Output,
-#   - a "View" tab to switch the mode (Tracking / Mask) and the view
-#     (Clip / Graph / Dope Sheet),
-#   - in mask mode, a header button (and a button in the View tab) that opens
-#     Blender's Dope Sheet in Mask mode in the same place, and a button in
-#     that Dope Sheet to come back to the Mask Editor.
+#   - a button (header and sidebar) that turns on the Dope Sheet that the 3D
+#     view uses (clip_dope.py).
 # The editor itself is swapped in by editors.py ("Movie Clip Editor" and
 # "Mask Editor" in the Editors popup, with the "back to 3D" button).
 import bpy
 
 from .sequencer_panels import _native
+
+
+class NOMAD_PT_clip_dope(bpy.types.Panel):
+    bl_label = "Dope Sheet"
+    bl_idname = "NOMAD_PT_clip_dope"
+    bl_space_type = 'CLIP_EDITOR'
+    bl_region_type = 'UI'
+    bl_category = "Render"
+
+    def draw(self, context):
+        l = self.layout
+        row = l.row()
+        row.scale_y = 1.4
+        row.prop(context.scene, "nomad_clip_dope", text="Dope Sheet",
+                 toggle=True, icon='ACTION')
 
 
 class NOMAD_PT_clip_render(bpy.types.Panel):
@@ -47,81 +59,38 @@ class NOMAD_PT_clip_output(bpy.types.Panel):
             l.label(text="Output panels not found", icon='INFO')
 
 
-class NOMAD_PT_clip_view(bpy.types.Panel):
-    bl_label = "View"
-    bl_idname = "NOMAD_PT_clip_view"
-    bl_space_type = 'CLIP_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "View"
-
-    def draw(self, context):
-        sc = context.space_data
-        l = self.layout
-        if sc is None:
-            return
-        col = l.column()
-        col.scale_y = 1.3
-        col.label(text="Mode")
-        col.prop(sc, "mode", expand=True)
-        col.separator()
-        col.label(text="View")
-        col.prop(sc, "view", expand=True)
-        if sc.view == 'DOPESHEET':
-            l.label(text="Keyframes of the tracks", icon='INFO')
-        l.separator()
-        l.label(text="Masks")
-        op = l.operator("nomad.editor_switch", text="Mask Dope Sheet",
-                        icon='ACTION')
-        op.which = 'DOPE_MASK'
-
-
-def _header_view(self, context):
-    """Clip Editor header, mask mode: open the Mask Dope Sheet."""
+def _header_button(self, context):
+    """Clip Editor header: the Dope Sheet of the 3D view."""
     sc = context.space_data
-    if sc is None or sc.type != 'CLIP_EDITOR' or sc.mode != 'MASK':
+    if sc is None or sc.type != 'CLIP_EDITOR':
         return
-    op = self.layout.operator("nomad.editor_switch", text="Dope Sheet",
-                              icon='ACTION')
-    op.which = 'DOPE_MASK'
+    self.layout.prop(context.scene, "nomad_clip_dope", text="Dope Sheet",
+                     toggle=True, icon='ACTION')
 
 
-def _dope_header(self, context):
-    """Dope Sheet header, Mask mode: back to the Mask Editor."""
-    sd = context.space_data
-    if sd is None or sd.type != 'DOPESHEET_EDITOR' or sd.ui_mode != 'MASK':
-        return
-    op = self.layout.operator("nomad.editor_switch", text="Mask Editor",
-                              icon='MOD_MASK')
-    op.which = 'MASK'
-
-
-CLASSES = (NOMAD_PT_clip_render, NOMAD_PT_clip_output, NOMAD_PT_clip_view)
+CLASSES = (NOMAD_PT_clip_dope, NOMAD_PT_clip_render, NOMAD_PT_clip_output)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for name, fn in (("CLIP_HT_header", _header_view),
-                     ("DOPESHEET_HT_header", _dope_header)):
-        header = getattr(bpy.types, name, None)
-        if header is None:
-            print(f"NomadUI clip: {name} not found")
-            continue
-        try:
-            header.append(fn)
-        except (AttributeError, RuntimeError) as exc:
-            print(f"NomadUI clip: {name}: {exc!r}")
+    header = getattr(bpy.types, "CLIP_HT_header", None)
+    if header is None:
+        print("NomadUI clip: CLIP_HT_header not found")
+        return
+    try:
+        header.append(_header_button)
+    except (AttributeError, RuntimeError) as exc:
+        print(f"NomadUI clip: header: {exc!r}")
 
 
 def unregister():
-    for name, fn in (("CLIP_HT_header", _header_view),
-                     ("DOPESHEET_HT_header", _dope_header)):
-        header = getattr(bpy.types, name, None)
-        if header is not None:
-            try:
-                header.remove(fn)
-            except (AttributeError, ValueError, RuntimeError):
-                pass
+    header = getattr(bpy.types, "CLIP_HT_header", None)
+    if header is not None:
+        try:
+            header.remove(_header_button)
+        except (AttributeError, ValueError, RuntimeError):
+            pass
     for cls in reversed(CLASSES):
         try:
             bpy.utils.unregister_class(cls)

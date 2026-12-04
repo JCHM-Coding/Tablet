@@ -41,6 +41,7 @@ nav_mode = None             # None | 'ZOOM' | 'PAN' | 'ROLL'
 _color_logged = False
 stencil_mode = None         # None | 'MOVE' | 'SCALE' | 'ROTATE'
 clone_armed = False
+clone_label = "Set Clone"       # what the armed hint calls it
 _clone = {"on": False, "pos": (0.0, 0.0)}   # tap in progress
 stencil_target = 'PRIMARY'  # PRIMARY = brush texture, SECONDARY = mask
 _nav = {"last": (0, 0), "moved": 0.0, "ball": None}
@@ -325,10 +326,11 @@ def _nav_update(context, mx, my, kind):
 def release(context):
     """Drag ended (navigation): a tap on an axis ball jumps to that view.
     Also ends 'Set Clone': the cursor is placed where the finger lifts."""
-    global clone_armed
+    global clone_armed, clone_label
     if _clone["on"]:
         _clone["on"] = False
         clone_armed = False
+        clone_label = "Set Clone"
         from .sculpt_popups import _view3d_override
         _win, area, _region = _view3d_override()
         if area is not None:
@@ -464,7 +466,16 @@ def _set_cursor_at(context, area, mx, my):
     scene = context.scene
     obj = context.active_object
     point = None
-    if obj is not None and obj.type == 'MESH':
+    try:                                  # any object of the scene
+        view = view3d_utils.region_2d_to_vector_3d(region, rv3d, (mx, my))
+        origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, (mx, my))
+        hit, loc, _n, _i, _o, _m = scene.ray_cast(
+            context.evaluated_depsgraph_get(), origin, view)
+        if hit:
+            point = loc.copy()
+    except (RuntimeError, ValueError, TypeError):
+        point = None
+    if point is None and obj is not None and obj.type == 'MESH':
         view = view3d_utils.region_2d_to_vector_3d(region, rv3d, (mx, my))
         origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, (mx, my))
         inv = obj.matrix_world.inverted()
@@ -571,8 +582,9 @@ def layout(context, w, h, paint):
         x2 = x1 + pw
 
     # vertical: the side columns go down to the bottom of the screen
-    # bottom margin: the Undo/Redo pill (not the favorites bar)
-    y_lo = getattr(style, "_undo_floor", style._stack_top)(context)
+    # bottom margin: the Undo/Redo pill, plus the favorites bar when that
+    # one is on (and the timeline when it is shown): style._stack_top
+    y_lo = style._stack_top(context)
     y_hi = h - BAR_H - 10.0 - style.top_inset(context)
     if right and getattr(sc, "nomad_nav_gizmo", True):
         y_hi = min(y_hi, _nav_geometry(context, w, h)[3] - 10.0)

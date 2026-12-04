@@ -89,7 +89,7 @@ class NOMAD_PT_obj_join(bpy.types.Panel):
         col.scale_y = 1.4
         _act(col, "object.join", "Join", icon='SELECT_EXTEND')
 
-        body = _section(l, "nomad_obj_parent", "Parenting", closed=False)
+        body = _section(l, "nomad_obj_parent", "Parenting", closed=True)
         if body is None:
             return
         body.label(text="Set Parent To")
@@ -97,7 +97,7 @@ class NOMAD_PT_obj_join(bpy.types.Panel):
         col.scale_y = 1.3
         _act(col, "object.parent_set", "Object", type='OBJECT')
         sub = _section(body, "nomad_obj_parent_arm", "Armature",
-                       closed=False)
+                       closed=True)
         if sub is not None:
             col = sub.column()
             col.scale_y = 1.3
@@ -224,11 +224,10 @@ class NOMAD_PT_options(bpy.types.Panel):
         _p(l, ts, "proportional_edit_falloff", text="Falloff")
         _p(l, ts, "proportional_size", text="Size")
 
-        body = _section(l, "nomad_opt_tools", "Cursor, Move & Rotate",
-                        closed=False)
+        body = _section(l, "nomad_opt_cursor", "3D Cursor", closed=True)
         if body is not None:
             from . import edit_ops
-            edit_ops.tool_buttons(body)
+            edit_ops.cursor_sliders(body, context)
 
         if mode in {'OBJECT', 'POSE'}:          # the Ctrl + A menu
             menu = ("VIEW3D_MT_object_apply" if mode == 'OBJECT'
@@ -242,7 +241,7 @@ class NOMAD_PT_options(bpy.types.Panel):
         if mode == 'POSE':
             self._pose_options(l, context, ts)
 
-        body = _section(l, "nomad_opt_item", "Item Transform", closed=False)
+        body = _section(l, "nomad_opt_item", "Item Transform", closed=True)
         if body is None:
             return
         if mode == 'EDIT_MESH':
@@ -257,7 +256,7 @@ class NOMAD_PT_options(bpy.types.Panel):
     def _pose_options(self, l, context, ts):
         obj = context.active_object
         pose = getattr(obj, "pose", None)
-        body = _section(l, "nomad_opt_pose", "Pose Options", closed=False)
+        body = _section(l, "nomad_opt_pose", "Pose Options", closed=True)
         if body is None or pose is None:
             return
         _p(body, pose, "use_auto_ik", text="Auto IK")
@@ -475,13 +474,13 @@ class NOMAD_PT_constraints(bpy.types.Panel):
             return
 
         body = _section(l, "nomad_con_list", "Object Constraints",
-                        closed=False)
+                        closed=True)
         if body is not None:
             _draw_stack(body, context, 'OBJECT')
 
         if obj.type == 'ARMATURE':
             body = _section(l, "nomad_bcon_list", "Bone Constraints",
-                            closed=False)
+                            closed=True)
             if body is not None:
                 _draw_stack(body, context, 'BONE')
 

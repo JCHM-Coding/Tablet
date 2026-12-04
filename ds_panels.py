@@ -15,8 +15,7 @@ DS_MODES = [
     ('ACTION', "Action Editor", "Every channel of the active object's action"),
     ('SHAPEKEY', "Shape Key Editor", "Animation of the shape keys"),
     ('GPENCIL', "Grease Pencil", "Grease Pencil layers and frames"),
-    ('MASK', "Mask (Movie Clip Editor)",
-     "Masks belong to the Movie Clip Editor"),
+    ('MASK', "Mask", "Animation of the masks"),
     ('CACHE', "Cache File", "Animation of the cache files"),
 ]
 _PROPS = ("nomad_ds_mode", "nomad_ds_snap", "nomad_ds_snap_mode",
@@ -297,6 +296,21 @@ def _d_side(l, context):
         _props(box, cf, ("filepath", "scale", "override_frame", "frame",
                          "frame_offset", "is_sequence", "velocity_unit",
                          "velocity_name"))
+    elif mode == 'MASK':
+        masks = [m for m in bpy.data.masks]
+        if not masks:
+            l.label(text="No masks in this file", icon='INFO')
+            return
+        for m in masks:
+            layer = m.layers.active
+            box = l.box()
+            box.label(text=m.name, icon='MOD_MASK')
+            if layer is None:
+                box.label(text="No layers", icon='INFO')
+                continue
+            box.label(text=f"Layer: {layer.name}")
+            _props(box, layer, ("alpha", "blend", "falloff", "invert",
+                                "hide", "hide_render"))
     else:
         l.label(text=tl.DS_MODE_LABEL.get(mode, mode) + ": coming soon",
                 icon='INFO')

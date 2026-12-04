@@ -103,7 +103,7 @@ class NOMAD_PT_mesh_add(bpy.types.Panel):
         if _need_edit_mesh(l, context):
             return
         body = _section(l, "nomad_add_static", "Static (at 3D cursor)",
-                        closed=False)
+                        closed=True)
         if body is not None:
             grid = body.grid_flow(row_major=True, columns=2,
                                   even_columns=True, align=True)
@@ -111,7 +111,7 @@ class NOMAD_PT_mesh_add(bpy.types.Panel):
             for text, idname, icon in STATIC_ADDS:
                 _add_button(grid, text, idname, icon)
         body = _section(l, "nomad_add_dynamic", "Dynamic (toolbar tools)",
-                        closed=False)
+                        closed=True)
         if body is not None:
             _tool_grid(body, context, ("add",))
 
@@ -422,7 +422,7 @@ class NOMAD_PT_mesh_uv(bpy.types.Panel):
         col.scale_y = 1.3
         _act(col, "mesh.mark_seam", "Mark Seam", clear=False)
         _act(col, "mesh.mark_seam", "Clear Seam", clear=True)
-        body = _section(l, "nomad_uv_unwrap", "Unwrap", closed=False)
+        body = _section(l, "nomad_uv_unwrap", "Unwrap", closed=True)
         if body is not None:
             col = body.column()
             col.scale_y = 1.3

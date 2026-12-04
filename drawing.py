@@ -79,6 +79,18 @@ def _draw_dev(fid, text, dx, dy):
         gpu.matrix.pop()
 
 
+_offscreens = {}          # (w, h) -> GPUOffScreen, reused for every glyph
+
+
+def free_offscreens():
+    for off in _offscreens.values():
+        try:
+            off.free()
+        except (RuntimeError, ReferenceError):
+            pass
+    _offscreens.clear()
+
+
 _ink = {}               # (glyph, size) -> (dx, dy) from the blf origin to the INK centre
 
 
@@ -117,7 +129,9 @@ def _ink_offset(s, size):
         from mathutils import Matrix
         w = h = max(48, int(size * 3))
         ox, oy = w // 3, h // 3
-        off = gpu.types.GPUOffScreen(w, h)
+        off = _offscreens.get((w, h))
+        if off is None:
+            off = _offscreens[(w, h)] = gpu.types.GPUOffScreen(w, h)
         try:
             with off.bind():
                 fb = gpu.state.active_framebuffer_get()
@@ -140,7 +154,7 @@ def _ink_offset(s, size):
             buf.dimensions = w * h * 4
             res = _ink_centre(buf, w, h, ox, oy)
         finally:
-            off.free()
+            pass                        # the offscreen is kept for the next one
     except Exception as exc:            # keep the old centring
         print(f"NomadUI glyph centring {s!r}: {exc!r}")
         res = None

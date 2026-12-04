@@ -86,10 +86,25 @@ def _defer(fn, delay=0.05):
         pass
 
 
+_ours = [False]            # the fullscreen that is on was entered by us
+
+
 def enter_fullscreen_deferred():
+    def _enter():
+        _screen_full()
+        _ours[0] = True
+
     def _go():
-        if not any_fullscreen():
+        if _ours[0] and any_fullscreen():
+            return
+        if any_fullscreen():
+            # The viewport was maximized by the user (Ctrl + Space): that is
+            # not our fullscreen and Blender's interface would stay. The
+            # same operator leaves it, then we enter ours.
             _screen_full()
+            _defer(_enter, 0.2)
+        else:
+            _enter()
     _defer(_go)
 
 
@@ -97,6 +112,7 @@ def exit_fullscreen_deferred():
     def _go():
         if any_fullscreen():
             _screen_full()
+        _ours[0] = False
     _defer(_go)
 
 
@@ -115,12 +131,20 @@ def start_deferred(delay=0.05):
     """Start the tablet mode from a timer, with the main 3D area as the
     context. Starting it from the sidebar (N panel) region fails because
     the fullscreen hides that very region."""
+    tries = [0]
+
     def _go():
         if running:
             return
         win, area, region = _view3d_override()
         if area is None:
-            print("NomadUI: there is no 3D viewport to start in")
+            # Blender is still loading (or the 3D view is not there yet):
+            # try again for a while instead of giving up
+            tries[0] += 1
+            if tries[0] < 40:
+                _defer(_go, 0.5)
+            else:
+                print("NomadUI: there is no 3D viewport to start in")
             return
         for sc in bpy.data.scenes:
             sc.nomad_ui_active = False         # stale flag from before
@@ -178,8 +202,13 @@ class NOMAD_OT_modal(bpy.types.Operator):
             if over is not None:
                 return {'RUNNING_MODAL'}
 
-        from . import edit_ops
-        if (edit_ops.armed is not None and event.value == 'PRESS'
+        from . import clip_dope
+        if clip_dope.event(context, event, self):    # our strip in the Clip
+            return {'RUNNING_MODAL'}                 # Editor (see clip_dope)
+
+        from . import edit_ops, color_overlay
+        if ((edit_ops.armed is not None or color_overlay.clone_armed)
+                and event.value == 'PRESS'
                 and event.type in {'ESC', 'RIGHTMOUSE'}):
             edit_ops.disarm()                 # cancel the armed operator
             tag_all_view3d_redraw(context)
