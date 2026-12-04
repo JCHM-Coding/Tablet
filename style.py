@@ -237,7 +237,7 @@ def _shift_sliders(out, d, w, r=0):
     return res
 
 
-def _wrap_bars(fn):
+def _wrap_bars(fn, bar_id=None):
     """Vertical scroll for columns taller than the free space: buttons
     that do not fit are left out (so they are neither drawn nor pressed)."""
     if getattr(fn, "_nomad_bars", False):
@@ -246,7 +246,7 @@ def _wrap_bars(fn):
     # Each source owns an independent scroll position. The main panel
     # column and the Tool Sidebar used to share only "L"/"R"; in modes that
     # draw both, whichever layout ran last overwrote the other's scroll state.
-    bar_id = getattr(fn, "__name__", "bar")
+    bar_id = bar_id or getattr(fn, "__name__", "bar")
 
     def wrapped(*args, **kw):
         out = list(fn(*args, **kw))
@@ -335,10 +335,10 @@ def install():
 
     panels._side_for = _wrap_icons(_wrap_bars(_wrap_left(
         _wrap_sculpt_annot(_wrap_move_brushes(panels._side_for)),
-        _shift_side)), 'side')
+        _shift_side), "panels"), 'side')
     panels._slider_specs = _wrap_left(panels._slider_specs, _shift_sliders)
     tool_sidebar._layout = _wrap_icons(_wrap_bars(_wrap_left(
-        tool_sidebar._layout, _shift_side)), 'layout')
+        tool_sidebar._layout, _shift_side), "tool_sidebar"), 'layout')
     tool_sidebar.press = _wrap_press(tool_sidebar.press)
 
 
