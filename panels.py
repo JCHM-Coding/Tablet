@@ -203,8 +203,7 @@ def _direction_glyph(context):
 def sliders(w, h):
     """Sliders apilados a la IZQUIERDA: Size arriba, Strength debajo.
     Mismo ancho y alineación que los botones."""
-    right = bool(getattr(bpy.context.scene, "nomad_sidebar_right", False))
-    x2 = (w - MARGIN - 4) if right else (MARGIN + 4 + BTN)
+    x2 = MARGIN + 4 + BTN
     x1 = x2 - BTN
     sy2 = h - BAR_H - TOP_GAP
     sy1 = sy2 - SLIDER_H
@@ -620,8 +619,7 @@ def _side_for(mode, w, h):
     """Left-bar buttons, stacked under the sliders of the mode."""
     context = bpy.context
     n = len(SLIDERS.get(mode, ()))
-    right = bool(getattr(context.scene, "nomad_sidebar_right", False))
-    x2 = (w - MARGIN - 4) if right else (MARGIN + 4 + BTN)
+    x2 = MARGIN + 4 + BTN
     x1 = x2 - BTN
     rects = sliders(w, h, n) if n else []
     y = (rects[-1][1] - SIDE_GAP) if rects else (h - BAR_H - TOP_GAP)
@@ -656,19 +654,12 @@ def bottom_buttons(w, h):
     sc = context.scene
     from . import style
     pos = getattr(sc, "nomad_undo_pos", 'CENTER')
-    main_right = getattr(sc, "nomad_sidebar_right", False)
-    # margen izquierdo: barras de herramientas + favoritos si está a la izquierda
-    left_m = MARGIN + 4
-    if not main_right:
-        left_m += BTN + PAD                      # barra principal
-        if getattr(sc, "nomad_sidebar_left", False):
-            left_m += BTN + PAD                  # barra secundaria junto a ella
+    # The main bar remains on the left; only the secondary bar is optional.
+    left_m = MARGIN + 4 + BTN + PAD
+    if getattr(sc, "nomad_sidebar_left", False):
+        left_m += BTN + PAD
     left_m += style.left_inset(context)
-    # margen derecho: favoritos si está a la derecha + barras
     right_m = MARGIN + 4 + style.right_inset(context)
-    if main_right:
-        right_m += (BTN + PAD) * (1 if getattr(
-            sc, "nomad_sidebar_left", False) else 2)
     if pos == 'LEFT':
         x = left_m
     elif pos == 'RIGHT':
