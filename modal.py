@@ -97,14 +97,32 @@ def enter_fullscreen_deferred():
     def _go():
         if _ours[0] and any_fullscreen():
             return
-        if any_fullscreen():
-            # The viewport was maximized by the user (Ctrl + Space): that is
-            # not our fullscreen and Blender's interface would stay. The
-            # same operator leaves it, then we enter ours.
-            _screen_full()
-            _defer(_enter, 0.2)
-        else:
+        if not any_fullscreen():
             _enter()
+            return
+
+        # The area was maximized manually (Ctrl + Space). First leave that
+        # fullscreen state, then wait until Blender has actually restored the
+        # normal screen before entering Tablet's own fullscreen state.
+        _screen_full()
+        waits = [0]
+
+        def _after_restore():
+            if not any_fullscreen():
+                _enter()
+                return None
+            waits[0] += 1
+            if waits[0] < 40:
+                return 0.05
+            print("NomadUI: Blender did not leave the maximized area; "
+                  "Tablet fullscreen was not toggled twice")
+            return None
+
+        try:
+            bpy.app.timers.register(_after_restore, first_interval=0.05)
+        except (RuntimeError, ValueError):
+            pass
+
     _defer(_go)
 
 
