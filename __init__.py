@@ -113,6 +113,52 @@ class NOMAD_PT_panel(bpy.types.Panel):
                             text="Start Tablet Mode", icon='PLAY')
 
 
+
+_LAYOUT_PREF_FIELDS = (
+    "nomad_sidebar_left", "nomad_sidebar_right", "nomad_undo_pos",
+    "nomad_nav_gizmo", "nomad_nav_gizmo_corner", "nomad_color_overlay",
+    "nomad_picker_corner", "nomad_picker_palette", "nomad_fav_bar",
+    "nomad_fav_side",
+)
+
+
+def _sync_layout_preferences(prefs, _context=None):
+    """Mirror global add-on settings to legacy Scene properties."""
+    for scene in bpy.data.scenes:
+        for name in _LAYOUT_PREF_FIELDS:
+            if hasattr(scene, name):
+                try:
+                    setattr(scene, name, getattr(prefs, name))
+                except (AttributeError, TypeError, ValueError, RuntimeError):
+                    pass
+
+
+def _migrate_layout_preferences():
+    """Import the previous file-local layout once, then make prefs authoritative."""
+    entry = bpy.context.preferences.addons.get(__package__)
+    if entry is None:
+        return
+    prefs = entry.preferences
+    if not getattr(prefs, "layout_migrated", False):
+        scene = bpy.context.scene
+        legacy = {}
+        if scene is not None:
+            for name in _LAYOUT_PREF_FIELDS:
+                if hasattr(scene, name):
+                    legacy[name] = getattr(scene, name)
+        # Capture first: update callbacks mirror values to all scenes.
+        for name, value in legacy.items():
+            setattr(prefs, name, value)
+        prefs.layout_migrated = True
+        _sync_layout_preferences(prefs)
+        try:
+            bpy.ops.wm.save_userpref()
+        except (RuntimeError, AttributeError):
+            pass
+    else:
+        _sync_layout_preferences(prefs)
+
+
 class NomadPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
@@ -150,32 +196,73 @@ class NomadPreferences(bpy.types.AddonPreferences):
         description="Size of the thumbnails of the brush browser and the "
                     "favorites popup")
 
+    # Global layout settings; Scene values below are compatibility mirrors.
+    nomad_sidebar_left: bpy.props.BoolProperty(
+        name="Tool Sidebar on Left", default=False,
+        update=_sync_layout_preferences)
+    nomad_sidebar_right: bpy.props.BoolProperty(
+        name="Main Sidebar on Right", default=False,
+        update=_sync_layout_preferences)
+    nomad_undo_pos: bpy.props.EnumProperty(
+        name="Undo / Redo Position", default='CENTER',
+        items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
+               ('RIGHT', "Right", "")],
+        update=_sync_layout_preferences)
+    nomad_nav_gizmo: bpy.props.BoolProperty(
+        name="Navigate Gizmo", default=True,
+        update=_sync_layout_preferences)
+    nomad_nav_gizmo_corner: bpy.props.EnumProperty(
+        name="Navigate Gizmo Position", default='TOP_RIGHT',
+        items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")],
+        update=_sync_layout_preferences)
+    nomad_color_overlay: bpy.props.BoolProperty(
+        name="Color Picker", default=True,
+        update=_sync_layout_preferences)
+    nomad_picker_corner: bpy.props.EnumProperty(
+        name="Color Picker Position", default='BOTTOM_RIGHT',
+        items=[('BOTTOM_RIGHT', "Bottom Right", ""),
+               ('BOTTOM_LEFT', "Bottom Left", ""),
+               ('TOP_RIGHT', "Top Right", ""),
+               ('TOP_LEFT', "Top Left", "")],
+        update=_sync_layout_preferences)
+    nomad_picker_palette: bpy.props.EnumProperty(
+        name="Palette", default='BELOW',
+        items=[('BELOW', "Below", ""), ('ABOVE', "Above", "")],
+        update=_sync_layout_preferences)
+    nomad_fav_bar: bpy.props.BoolProperty(
+        name="Favorites Bar", default=False,
+        update=_sync_layout_preferences)
+    nomad_fav_side: bpy.props.EnumProperty(
+        name="Favorites Position", default='BOTTOM',
+        items=[('BOTTOM', "Bottom", ""), ('TOP', "Top", ""),
+               ('LEFT', "Left", ""), ('RIGHT', "Right", "")],
+        update=_sync_layout_preferences)
+    layout_migrated: bpy.props.BoolProperty(
+        name="Legacy layout migrated", default=False, options={'HIDDEN'})
+
     def draw(self, context):
         from . import requirements
         l = self.layout
         l.prop(self, "autostart")
 
-        l.operator("nomad.save_startup", icon='FILE_TICK')
-        sc = bpy.context.scene
-        if sc is not None and hasattr(sc, "nomad_undo_pos"):
-            box = l.box()
-            box.label(text="Tablet interface layout")
-            col = box.column(align=True)
-            col.prop(sc, "nomad_sidebar_left")
-            col.separator()
-            col.prop(sc, "nomad_undo_pos", text="Undo / Redo")
-            col.prop(sc, "nomad_nav_gizmo", text="Navigate Gizmo")
-            if hasattr(sc, "nomad_nav_gizmo_corner"):
-                col.prop(sc, "nomad_nav_gizmo_corner", text="Gizmo Position")
-            if hasattr(sc, "nomad_picker_corner"):
-                col.separator()
-                col.prop(sc, "nomad_color_overlay", text="Color Picker")
-                col.prop(sc, "nomad_picker_corner", text="Picker Position")
-                col.prop(sc, "nomad_picker_palette", text="Palette")
-            if hasattr(sc, "nomad_fav_bar"):
-                col.separator()
-                col.prop(sc, "nomad_fav_bar", text="Favorites Bar")
-                col.prop(sc, "nomad_fav_side", text="Favorites Position")
+        l.operator("nomad.save_startup", text="Save Tablet Preferences",
+                   icon='FILE_TICK')
+        box = l.box()
+        box.label(text="Tablet interface layout")
+        col = box.column(align=True)
+        col.prop(self, "nomad_sidebar_left")
+        col.prop(self, "nomad_sidebar_right")
+        col.separator()
+        col.prop(self, "nomad_undo_pos", text="Undo / Redo")
+        col.prop(self, "nomad_nav_gizmo", text="Navigate Gizmo")
+        col.prop(self, "nomad_nav_gizmo_corner", text="Gizmo Position")
+        col.separator()
+        col.prop(self, "nomad_color_overlay", text="Color Picker")
+        col.prop(self, "nomad_picker_corner", text="Picker Position")
+        col.prop(self, "nomad_picker_palette", text="Palette")
+        col.separator()
+        col.prop(self, "nomad_fav_bar", text="Favorites Bar")
+        col.prop(self, "nomad_fav_side", text="Favorites Position")
 
         box = l.box()
         box.label(text="Interface scale (0 = automatic)")
@@ -341,6 +428,10 @@ def _wait_for_click():
 def _post_load():
     """After startup or a file load, once the UI exists."""
     _post_pending[0] = False
+    try:
+        _migrate_layout_preferences()
+    except Exception:
+        traceback.print_exc()
     modal.running = False
     modal._want_exit = False
     was_active = False
@@ -496,6 +587,8 @@ def register():
     bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
     bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
         default=False)
+    bpy.types.Scene.nomad_sidebar_right = bpy.props.BoolProperty(
+        name="Main Sidebar on Right", default=False)
     bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
         name="Color Picker", default=True)
     bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
