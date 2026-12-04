@@ -29,7 +29,7 @@ MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            render_view_panels, color_overlay, brush_shelf, tool_sidebar,
            expand, sculpt_panels, object_panels, mesh_panels, pose_panels,
            gp_panels, texture_panels, paint_panels, curve_panels,
-           data_panels, sequencer_panels, clip_panels, clip_dope, viewport_ui, outliner_gpu,
+           data_panels, sequencer_panels, clip_dope, viewport_ui, outliner_gpu,
            asset_gpu, pose_assets, assets_panels, editors, timeline_ext,
            anim_options, fav_bar, nla_ext, driver_ext, graph_panels,
            ds_panels, dope_gp, edit_ops, surface_move, startup_save, clip_panels)
