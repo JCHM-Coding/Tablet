@@ -157,6 +157,28 @@ class NomadPreferences(bpy.types.AddonPreferences):
         l.prop(self, "autostart")
 
         l.operator("nomad.save_startup", icon='FILE_TICK')
+        sc = bpy.context.scene
+        if sc is not None and hasattr(sc, "nomad_undo_pos"):
+            box = l.box()
+            box.label(text="Tablet interface layout")
+            col = box.column(align=True)
+            col.prop(sc, "nomad_sidebar_left")
+            if hasattr(sc, "nomad_sidebar_right"):
+                col.prop(sc, "nomad_sidebar_right")
+            col.separator()
+            col.prop(sc, "nomad_undo_pos", text="Undo / Redo")
+            col.prop(sc, "nomad_nav_gizmo", text="Navigate Gizmo")
+            if hasattr(sc, "nomad_nav_gizmo_corner"):
+                col.prop(sc, "nomad_nav_gizmo_corner", text="Gizmo Position")
+            if hasattr(sc, "nomad_picker_corner"):
+                col.separator()
+                col.prop(sc, "nomad_color_overlay", text="Color Picker")
+                col.prop(sc, "nomad_picker_corner", text="Picker Position")
+                col.prop(sc, "nomad_picker_palette", text="Palette")
+            if hasattr(sc, "nomad_fav_bar"):
+                col.separator()
+                col.prop(sc, "nomad_fav_bar", text="Favorites Bar")
+                col.prop(sc, "nomad_fav_side", text="Favorites Position")
 
         box = l.box()
         box.label(text="Interface scale (0 = automatic)")
@@ -488,6 +510,18 @@ def register():
         name="Navigate Gizmo", default=True)
     bpy.types.Scene.nomad_fav_bar = bpy.props.BoolProperty(
         name="Favorites Bar", default=False)
+    bpy.types.Scene.nomad_undo_pos = bpy.props.EnumProperty(
+        name="Undo / Redo Position", default='CENTER',
+        description="Where the Undo / Redo pill sits at the bottom",
+        items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
+               ('RIGHT', "Right", "")])
+    bpy.types.Scene.nomad_sidebar_right = bpy.props.BoolProperty(
+        name="Tool Sidebar on Right", default=False,
+        description="Move the main tool sidebar to the right edge")
+    bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
+        name="Navigate Gizmo Position", default='TOP_RIGHT',
+        description="Top corner of the viewport for the navigation gizmo",
+        items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
     for cls in CLASSES + (NOMAD_OT_wait_splash,):
         bpy.utils.register_class(cls)
 
@@ -575,7 +609,8 @@ def unregister():
             pass
     for name in ("nomad_ui_active", "nomad_scrub_visible",
                  "nomad_color_overlay", "nomad_nav_gizmo",
-                 "nomad_fav_bar"):
+                 "nomad_fav_bar", "nomad_undo_pos",
+                 "nomad_sidebar_right", "nomad_nav_gizmo_corner"):
         if hasattr(bpy.types.Scene, name):
             delattr(bpy.types.Scene, name)
 

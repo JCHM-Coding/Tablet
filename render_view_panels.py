@@ -395,30 +395,11 @@ class NOMAD_PT_view(bpy.types.Panel):
             op.which = which
 
         l.separator()
-        # Our overlays, only where they apply
-        row = l.row(align=True)
-        row.scale_y = 1.5
-        if mode in self.PICKER_MODES:
-            row.prop(sc, "nomad_color_overlay", text="Color Picker",
-                     toggle=True, icon='COLOR')
-        row.prop(sc, "nomad_nav_gizmo", text="Navigate Gizmo",
-                 toggle=True, icon='ORIENTATION_VIEW')
-        if mode in self.PICKER_MODES and sc.nomad_color_overlay:
-            col = l.column(align=True)
-            col.prop(sc, "nomad_picker_corner", text="Picker Position")
-            col.prop(sc, "nomad_picker_palette", text="Palette")
+        # Positioning lives in Edit > Preferences > Tablet now
         row = l.row()
         row.scale_y = 1.5
-        row.prop(sc, "nomad_sidebar_left", text="Tool Sidebar on Left",
-                 toggle=True, icon='ARROW_LEFTRIGHT')
-
-        if mode in BRUSH_MODES:
-            row = l.row()
-            row.scale_y = 1.5
-            row.prop(sc, "nomad_fav_bar", text="Favorites Bar", toggle=True,
-                     icon='SOLO_ON')
-            if sc.nomad_fav_bar:
-                l.prop(sc, "nomad_fav_side", text="Position")
+        row.operator("screen.userpref_show", text="Edit Preferences",
+                     icon='PREFERENCES')
 
         if top_bar._scrub_modes(context):
             row = l.row()

@@ -59,13 +59,7 @@ class NOMAD_PT_clip_output(bpy.types.Panel):
             l.label(text="Output panels not found", icon='INFO')
 
 
-def _header_button(self, context):
-    """Clip Editor header: the Dope Sheet of the 3D view."""
-    sc = context.space_data
-    if sc is None or sc.type != 'CLIP_EDITOR':
-        return
-    self.layout.prop(context.scene, "nomad_clip_dope", text="Dope Sheet",
-                     toggle=True, icon='ACTION')
+
 
 
 CLASSES = (NOMAD_PT_clip_dope, NOMAD_PT_clip_render, NOMAD_PT_clip_output)
@@ -74,23 +68,9 @@ CLASSES = (NOMAD_PT_clip_dope, NOMAD_PT_clip_render, NOMAD_PT_clip_output)
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    header = getattr(bpy.types, "CLIP_HT_header", None)
-    if header is None:
-        print("NomadUI clip: CLIP_HT_header not found")
-        return
-    try:
-        header.append(_header_button)
-    except (AttributeError, RuntimeError) as exc:
-        print(f"NomadUI clip: header: {exc!r}")
 
 
 def unregister():
-    header = getattr(bpy.types, "CLIP_HT_header", None)
-    if header is not None:
-        try:
-            header.remove(_header_button)
-        except (AttributeError, ValueError, RuntimeError):
-            pass
     for cls in reversed(CLASSES):
         try:
             bpy.utils.unregister_class(cls)

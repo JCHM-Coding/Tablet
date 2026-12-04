@@ -743,11 +743,21 @@ def _toggle_facemask():
 def _layout(context, w, h):
     """Buttons of the secondary bar and, outside Sculpt, of the main."""
     mode = context.mode
-    main_x = panels.MARGIN + 4
-    if getattr(context.scene, "nomad_sidebar_left", False):
-        sec_x = main_x + panels.BTN + panels.PAD      # next to the left bar
+    sc = context.scene
+    if getattr(sc, "nomad_sidebar_right", False):
+        # main bar at the right edge, always right of the secondary one and
+        # left of the favorites strip (style._wrap_left shifts it inside)
+        main_x = w - panels.MARGIN - 4 - panels.BTN
+        if getattr(sc, "nomad_sidebar_left", False):
+            sec_x = panels.MARGIN + 4            # secondary alone, on the left
+        else:
+            sec_x = main_x - (panels.BTN + panels.PAD)
     else:
-        sec_x = w - panels.MARGIN - 4 - panels.BTN
+        main_x = panels.MARGIN + 4
+        if getattr(sc, "nomad_sidebar_left", False):
+            sec_x = main_x + panels.BTN + panels.PAD      # next to the left bar
+        else:
+            sec_x = w - panels.MARGIN - 4 - panels.BTN
     main = [b for b in MAIN_BUTTONS_BY_MODE.get(mode, ())
             if _visible(b[0], context)]
     sec = [b for b in BUTTONS_BY_MODE.get(mode, ())

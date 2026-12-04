@@ -573,8 +573,14 @@ def layout(context, w, h, paint):
     rows_total = math.ceil(ncol / PAL_COLS)
 
     # horizontal: next to the tool bars, which sit on the sides
+    extra_r = 0
+    if getattr(sc, "nomad_sidebar_right", False):
+        from . import panels
+        extra_r = (panels.BTN + panels.PAD) * (
+            1 if sidebar_left else 2)
     if right:
-        x2 = w - (8 if sidebar_left else RIGHT_MARGIN) - _fav_shift(context)
+        x2 = (w - (8 if sidebar_left else RIGHT_MARGIN) - extra_r
+              - _fav_shift(context))
         x1 = x2 - pw
     else:
         x1 = (RIGHT_MARGIN + (style.STEP if sidebar_left else 0)
@@ -586,7 +592,10 @@ def layout(context, w, h, paint):
     # one is on (and the timeline when it is shown): style._stack_top
     y_lo = style._stack_top(context)
     y_hi = h - BAR_H - 10.0 - style.top_inset(context)
-    if right and getattr(sc, "nomad_nav_gizmo", True):
+    gcorner = getattr(sc, "nomad_nav_gizmo_corner", 'TOP_RIGHT')
+    if (not bottom and getattr(sc, "nomad_nav_gizmo", True)
+            and gcorner == corner):
+        # same top corner as the gizmo: the picker starts below it
         y_hi = min(y_hi, _nav_geometry(context, w, h)[3] - 10.0)
     avail = y_hi - y_lo
 
@@ -959,7 +968,8 @@ def register():
         description="Corner of the viewport where the color picker sits",
         items=[('BOTTOM_RIGHT', "Bottom Right", ""),
                ('TOP_LEFT', "Top Left", ""),
-               ('BOTTOM_LEFT', "Bottom Left", "")])
+               ('BOTTOM_LEFT', "Bottom Left", ""),
+               ('TOP_RIGHT', "Top Right", "")])
     bpy.types.Scene.nomad_picker_palette = bpy.props.EnumProperty(
         name="Palette", default='BELOW',
         description="Where the color palette is drawn",

@@ -158,6 +158,11 @@ def _finish_exit():
     viewport_ui.restore_native(bpy.context)
     exit_fullscreen_deferred()
     tag_all_view3d_redraw()
+    try:
+        from . import clip_dope
+        clip_dope.ensure_modal()
+    except Exception:
+        pass
 
 
 def restore_ui(context):

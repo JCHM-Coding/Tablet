@@ -146,6 +146,9 @@ def request(name):
 
 
 def _mode(context):
+    from . import top_bar
+    if top_bar._clip_ctx[0]:
+        return 'DOPESHEET'    # the Clip Editor strip: always the Dope Sheet
     return getattr(context.scene, "nomad_tl_mode", 'TIMELINE')
 
 
@@ -666,6 +669,10 @@ def _diag(context):
 
 
 def _build_rows(context):
+    from . import top_bar
+    if (top_bar._clip_ctx[0]
+            and getattr(context.space_data, "clip", None) is None):
+        return []              # no clip loaded: empty strip, no error
     sc = context.scene
     rows, per_obj = [], []
     for obj, curves in _owners(context):

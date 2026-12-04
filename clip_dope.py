@@ -17,6 +17,8 @@ from . import drawing, panels, safety, style, top_bar
 _handle = [None]
 _last = [None]                 # (area pointer) of a press that started a drag
 _warned = [False]
+_standalone = [False]          # our own modal operator is alive
+_watch_scheduled = [False]
 
 
 def _redraw(self=None, context=None):
@@ -30,15 +32,18 @@ def _window_region(area):
 
 
 def active(context):
-    from . import modal
-    return bool(modal.running and getattr(context.scene, "nomad_clip_dope",
-                                          False))
+    return bool(getattr(context.scene, "nomad_clip_dope", False))
 
 
 def _draw():
     if safety.no_window():
         return
     ctx = bpy.context
+    if (ctx.area is not None and ctx.area.type == 'CLIP_EDITOR'
+            and active(ctx) and not _standalone[0]):
+        from . import modal as tablet
+        if not tablet.running:
+            ensure_modal()
     area, region = ctx.area, ctx.region
     if (area is None or area.type != 'CLIP_EDITOR' or region is None
             or region.type != 'WINDOW' or not active(ctx)):
@@ -124,13 +129,73 @@ def event(context, event, op):
         top_bar._clip_ctx[0] = False
     return False
 
+_feed = event          # alias: the operator's modal() shadows the name
+
+
+def ensure_modal():
+    """Start our own modal operator when the tablet mode is not running."""
+    from . import modal as tablet
+    if _standalone[0] or tablet.running or not active(bpy.context):
+        return
+    if _watch_scheduled[0]:
+        return
+    _watch_scheduled[0] = True
+
+    def _go():
+        _watch_scheduled[0] = False
+        from . import modal as tablet
+        if _standalone[0] or tablet.running or not active(bpy.context):
+            return None
+        for win in bpy.context.window_manager.windows:
+            if any(a.type == 'CLIP_EDITOR' for a in win.screen.areas):
+                try:
+                    with bpy.context.temp_override(window=win):
+                        bpy.ops.nomad.clip_dope_modal('INVOKE_DEFAULT')
+                except Exception as exc:
+                    print(f"NomadUI clip modal: {exc!r}")
+                break
+        return None
+
+    try:
+        bpy.app.timers.register(_go, first_interval=0.01)
+    except (RuntimeError, ValueError):
+        pass
+
+
+class NOMAD_OT_clip_dope_modal(bpy.types.Operator):
+    """Standalone event feed for the Clip Editor Dope Sheet (outside the
+    tablet mode; inside it the tablet modal feeds the events)."""
+    bl_idname = "nomad.clip_dope_modal"
+    bl_label = "Clip Editor Dope Sheet"
+    bl_options = {'INTERNAL'}
+
+    def modal(self, context, event):
+        from . import modal as tablet
+        if not active(context) or tablet.running:
+            _standalone[0] = False
+            return {'CANCELLED'}       # the tablet mode takes over
+        if _feed(context, event, self):
+            return {'RUNNING_MODAL'}
+        return {'PASS_THROUGH'}
+
+    def invoke(self, context, event):
+        _standalone[0] = True
+        context.window_manager.modal_handler_add(self)
+        return {'RUNNING_MODAL'}
+
+
+def _toggle_update(self=None, context=None):
+    _redraw(self, context)
+    ensure_modal()
+
 
 def register():
     bpy.types.Scene.nomad_clip_dope = bpy.props.BoolProperty(
-        name="Dope Sheet", default=False, update=_redraw,
+        name="Dope Sheet", default=False, update=_toggle_update,
         description="Show the Dope Sheet strip (the one of the 3D view) at "
                     "the bottom of the Movie Clip Editor")
     try:
+        bpy.utils.register_class(NOMAD_OT_clip_dope_modal)
         _handle[0] = bpy.types.SpaceClipEditor.draw_handler_add(
             _draw, (), 'WINDOW', 'POST_PIXEL')
     except (AttributeError, RuntimeError) as exc:
@@ -146,3 +211,7 @@ def unregister():
         _handle[0] = None
     if hasattr(bpy.types.Scene, "nomad_clip_dope"):
         del bpy.types.Scene.nomad_clip_dope
+    try:
+        bpy.utils.unregister_class(NOMAD_OT_clip_dope_modal)
+    except RuntimeError:
+        pass

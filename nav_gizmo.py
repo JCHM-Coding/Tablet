@@ -79,7 +79,21 @@ def _quads(context):
 def _items(context, w, h):
     sc = context.scene
     left = getattr(sc, "nomad_sidebar_left", False)
-    rm_edge = (8 if left else co.RIGHT_MARGIN) + co._fav_shift(context)
+    gizmo_left = getattr(sc, "nomad_nav_gizmo_corner",
+                         'TOP_RIGHT') == 'TOP_LEFT'
+    if gizmo_left:
+        from . import fav_bar
+        rm_edge = (8 if left else co.RIGHT_MARGIN) \
+            + fav_bar.left_offset(context)
+        if left:
+            from . import panels
+            rm_edge += panels.BTN + panels.PAD
+    else:
+        rm_edge = (8 if left else co.RIGHT_MARGIN) + co._fav_shift(context)
+        if getattr(sc, "nomad_sidebar_right", False):
+            from . import panels
+            rm_edge += (panels.BTN + panels.PAD) * (
+                1 if left else 2)
     quad = is_quad(_area(context))
     qp = _quad_props(_area(context)) if quad else None
     lock = bool(qp.lock_rotation) if qp is not None else True
@@ -88,19 +102,28 @@ def _items(context, w, h):
     items = []
     for q in _quads(context):
         rv = q["rv3d"]
-        rm = rm_edge if q["x"] + q["w"] >= q["uw"] - 1 else 10
+        if gizmo_left:
+            rm = rm_edge if q["x"] <= 1 else 10
+        else:
+            rm = rm_edge if q["x"] + q["w"] >= q["uw"] - 1 else 10
         topm = BAR_H if q["y"] + q["h"] >= q["uh"] - 1 else 6
         xr = q["x"] + q["w"] - rm
+        xl = q["x"] + rm
         side_view = (quad and lock and not q["main"]
                      and rv.is_orthographic_side_view)
         if side_view:
             rows = [[("ZOOM", "⊕"), ("PAN", "✥")]]
             ball = None
-            cx = xr - (2 * size + gap) / 2 - 4
+            if gizmo_left:
+                cx = xl + (2 * size + gap) / 2 + 4
+            else:
+                cx = xr - (2 * size + gap) / 2 - 4
             y_top = q["y"] + q["h"] - topm - 6
         else:
-            rows = [[("ZOOM", "⊕"), ("PAN", "✥"), ("ROLL", "↻")]]
-            cx = xr - co.NAV_R - 12
+            rows = [("ZOOM", "⊕"), ("PAN", "✥"), ("ROLL", "↻")]
+            rows = [rows]
+            cx = (xl + co.NAV_R + 12) if gizmo_left \
+                else (xr - co.NAV_R - 12)
             cy = q["y"] + q["h"] - topm - co.NAV_R - 16
             ball = (cx, cy)
             y_top = cy - co.NAV_R - 8
@@ -112,7 +135,10 @@ def _items(context, w, h):
         buttons, bottom = [], y_top
         for ri, row in enumerate(rows):
             width = len(row) * size + (len(row) - 1) * gap
-            bx = min(cx - width / 2, xr - width)
+            if gizmo_left:
+                bx = max(cx - width / 2, xl)
+            else:
+                bx = min(cx - width / 2, xr - width)
             y2 = y_top - ri * (size + gap)
             y1 = y2 - size
             for i, (mode, glyph) in enumerate(row):

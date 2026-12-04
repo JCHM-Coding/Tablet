@@ -650,7 +650,29 @@ def bottom_buttons(w, h):
     items = [b for b in BOTTOM
              if not (b[1] == "Repeat Last" and not repeat_ok)]
     n = len(items)
-    x = (w - (n * BTN + (n - 1) * PAD)) / 2
+    total = n * BTN + (n - 1) * PAD
+    sc = context.scene
+    from . import style
+    pos = getattr(sc, "nomad_undo_pos", 'CENTER')
+    main_right = getattr(sc, "nomad_sidebar_right", False)
+    # margen izquierdo: barras de herramientas + favoritos si está a la izquierda
+    left_m = MARGIN + 4
+    if not main_right:
+        left_m += BTN + PAD                      # barra principal
+        if getattr(sc, "nomad_sidebar_left", False):
+            left_m += BTN + PAD                  # barra secundaria junto a ella
+    left_m += style.left_inset(context)
+    # margen derecho: favoritos si está a la derecha + barras
+    right_m = MARGIN + 4 + style.right_inset(context)
+    if main_right:
+        right_m += (BTN + PAD) * (1 if getattr(
+            sc, "nomad_sidebar_left", False) else 2)
+    if pos == 'LEFT':
+        x = left_m
+    elif pos == 'RIGHT':
+        x = w - right_m - total
+    else:
+        x = (w - total) / 2
     y1 = _bottom_base(context) + 4
     y2 = y1 + BOT_H - 8
     out = []
