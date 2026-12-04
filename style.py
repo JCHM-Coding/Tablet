@@ -243,6 +243,11 @@ def _wrap_bars(fn):
     if getattr(fn, "_nomad_bars", False):
         return fn
 
+    # Each source owns an independent scroll position. The main panel
+    # column and the Tool Sidebar used to share only "L"/"R"; in modes that
+    # draw both, whichever layout ran last overwrote the other's scroll state.
+    bar_id = getattr(fn, "__name__", "bar")
+
     def wrapped(*args, **kw):
         out = list(fn(*args, **kw))
         if not out:
@@ -259,18 +264,20 @@ def _wrap_bars(fn):
                           ("R", [b for b in pool if b[0] >= w / 2])):
             if not sel:
                 continue
+            key = f"{bar_id}:{side}"
             top = max(b[3] for b in sel)
             bottom = min(b[1] for b in sel)
             if bottom >= y_lo - 0.5:
+                _bar[key] = 0
                 res += sel
                 continue
             lo_eff = y_lo + ARROW_H + 6
             kmax = max(0, math.ceil((lo_eff - bottom) / STEP))
-            k = max(0, min(_bar[side], kmax))
-            _bar[side] = k
+            k = max(0, min(_bar.get(key, 0), kmax))
+            _bar[key] = k
             off = k * STEP
-            _info[side] = (min(b[0] for b in sel), max(b[2] for b in sel),
-                           y_lo, lo_eff, kmax)
+            _info[key] = (min(b[0] for b in sel), max(b[2] for b in sel),
+                          y_lo, lo_eff, kmax)
             for b in sel:
                 y1, y2 = b[1] + off, b[3] + off
                 if y1 >= lo_eff - 0.5 and y2 <= top + 0.5:
