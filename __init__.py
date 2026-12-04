@@ -115,7 +115,7 @@ class NOMAD_PT_panel(bpy.types.Panel):
 
 
 _LAYOUT_PREF_FIELDS = (
-    "nomad_sidebar_left", "nomad_sidebar_right", "nomad_undo_pos",
+    "nomad_sidebar_left", "nomad_undo_pos",
     "nomad_nav_gizmo", "nomad_nav_gizmo_corner", "nomad_color_overlay",
     "nomad_picker_corner", "nomad_picker_palette", "nomad_fav_bar",
     "nomad_fav_side",
@@ -200,9 +200,6 @@ class NomadPreferences(bpy.types.AddonPreferences):
     nomad_sidebar_left: bpy.props.BoolProperty(
         name="Tool Sidebar on Left", default=False,
         update=_sync_layout_preferences)
-    nomad_sidebar_right: bpy.props.BoolProperty(
-        name="Main Sidebar on Right", default=False,
-        update=_sync_layout_preferences)
     nomad_undo_pos: bpy.props.EnumProperty(
         name="Undo / Redo Position", default='CENTER',
         items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
@@ -251,7 +248,6 @@ class NomadPreferences(bpy.types.AddonPreferences):
         box.label(text="Tablet interface layout")
         col = box.column(align=True)
         col.prop(self, "nomad_sidebar_left")
-        col.prop(self, "nomad_sidebar_right")
         col.separator()
         col.prop(self, "nomad_undo_pos", text="Undo / Redo")
         col.prop(self, "nomad_nav_gizmo", text="Navigate Gizmo")
@@ -587,8 +583,6 @@ def register():
     bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
     bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
         default=False)
-    bpy.types.Scene.nomad_sidebar_right = bpy.props.BoolProperty(
-        name="Main Sidebar on Right", default=False)
     bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
         name="Color Picker", default=True)
     bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
@@ -692,7 +686,7 @@ def unregister():
     for name in ("nomad_ui_active", "nomad_scrub_visible",
                  "nomad_color_overlay", "nomad_nav_gizmo",
                  "nomad_fav_bar", "nomad_undo_pos",
-                 "nomad_sidebar_right", "nomad_nav_gizmo_corner"):
+                 "nomad_nav_gizmo_corner"):
         if hasattr(bpy.types.Scene, name):
             delattr(bpy.types.Scene, name)
 
