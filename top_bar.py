@@ -431,7 +431,7 @@ EDIT_C_MODES = {'EDIT_METABALL', 'EDIT_POINTCLOUD', 'EDIT_LATTICE',
 RIGHT_TEXOBJ = ("icon:texture", "Texture (object): slots + masking", _tex_obj)
 RIGHT_TEXOPT = ("icon:tool_settings", "Texture Paint options (bleed, dither, external editor)",
                 _tex_options)
-RIGHT_VP_ATTR = ("icon:attribute", "Attributes (color attributes, automasking)", _vp_attr)
+RIGHT_VP_ATTR = ("icon:group_vcol", "Attributes (color attributes, automasking)", _vp_attr)
 RIGHT_VP_OPS = ("icon:preferences", "Operators (Paint menu)", _vp_ops)
 RIGHT_WP_GROUPS = ("icon:group_vertex", "Vertex groups", _wp_groups)
 RIGHT_WP_OPS = ("icon:preferences", "Operators (Weights, Select, Options)", _wp_ops)
@@ -454,11 +454,11 @@ MODE_GLYPHS = {
     'POSE': 'icon:pose_hlt',
     'SCULPT': 'icon:sculptmode_hlt', 'SCULPT_CURVES': 'icon:sculptmode_hlt',
     'SCULPT_GREASE_PENCIL': 'icon:sculptmode_hlt',
-    'PAINT_GPENCIL': 'icon:paintmode_hlt',
+    'PAINT_GPENCIL': 'icon:greasepencil',
     'PAINT_VERTEX': 'icon:vpaint_hlt', 'VERTEX_GREASE_PENCIL': 'icon:vpaint_hlt',
     'PAINT_WEIGHT': 'icon:wpaint_hlt', 'WEIGHT_GREASE_PENCIL': 'icon:wpaint_hlt',
     'PAINT_TEXTURE': 'icon:tpaint_hlt',
-    'PAINT_GREASE_PENCIL': 'icon:paintmode_hlt',
+    'PAINT_GREASE_PENCIL': 'icon:greasepencil',
 }
 
 
