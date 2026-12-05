@@ -359,6 +359,7 @@ def _head_action(context, key):
 
 def press(context, w, h, mx, my):
     """False | True | 'ol_scroll' | 'ol_item'."""
+    global _selection_mode, _selection_menu_open
     if not visible:
         return False
     rows = _rows(context)
@@ -369,7 +370,6 @@ def press(context, w, h, mx, my):
     if _selection_menu_open:
         popup = _selection_popup_rect(rect)
         if _in(popup, mx, my):
-            global _selection_mode, _selection_menu_open
             index = int((popup[3] - my) // 26)
             modes = ('SET', 'EXTEND', 'RANGE')
             if 0 <= index < len(modes):
