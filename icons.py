@@ -69,6 +69,99 @@ _batches = {}
 _state = {"dir": None, "shader": None}
 
 
+# Blender UI icon SVGs are rasterized into PNG assets by
+# scripts/build_topbar_icons.py. The source SVGs are from Blender 5.3.
+UI_ICON_FILES = {
+    "filebrowser", "outliner", "modifier", "constraint", "render_still",
+    "view3d", "material", "tool_settings", "add", "object_data",
+    "armature_data", "bone_data", "object_datamode", "editmode_hlt",
+    "sculptmode_hlt", "pose_hlt", "vpaint_hlt", "wpaint_hlt",
+    "tpaint_hlt",
+}
+_ui_icon_cache = {}
+_ui_icon_shader = None
+
+
+def _ui_icon_path(name):
+    return (Path(__file__).resolve().parent / "assets" / "topbar_icons"
+            / f"{name}.png")
+
+
+def _load_ui_icon(name):
+    global _ui_icon_shader
+    cached = _ui_icon_cache.get(name)
+    if cached is False:
+        return None
+    if cached is not None:
+        return cached
+
+    path = _ui_icon_path(name)
+    if not path.is_file():
+        _ui_icon_cache[name] = False
+        return None
+
+    image = None
+    try:
+        image = bpy.data.images.load(str(path), check_existing=False)
+        image.alpha_mode = 'STRAIGHT'
+        texture = gpu.texture.from_image(image)
+        if _ui_icon_shader is None:
+            _ui_icon_shader = gpu.shader.from_builtin(
+                'IMAGE_SCENE_LINEAR_TO_REC709_SRGB')
+        shader = _ui_icon_shader
+        batch = batch_for_shader(shader, 'TRI_STRIP', {
+            "pos": ((0, 0), (1, 0), (0, 1), (1, 1)),
+            "texCoord": ((0, 0), (1, 0), (0, 1), (1, 1)),
+        })
+        result = (image, texture, shader, batch)
+        _ui_icon_cache[name] = result
+        return result
+    except Exception as exc:
+        if image is not None:
+            try:
+                bpy.data.images.remove(image)
+            except (RuntimeError, ReferenceError):
+                pass
+        print(f"Tablet UI icon {name!r} could not be loaded: {exc}")
+        _ui_icon_cache[name] = False
+        return None
+
+
+def free_ui_icons():
+    """Release cached Blender UI icon images and GPU texture references."""
+    cached = list(_ui_icon_cache.values())
+    _ui_icon_cache.clear()
+    global _ui_icon_shader
+    _ui_icon_shader = None
+    for entry in cached:
+        if entry is False or entry is None:
+            continue
+        image = entry[0]
+        try:
+            bpy.data.images.remove(image)
+        except (RuntimeError, ReferenceError):
+            pass
+
+
+def _draw_ui_icon(name, cx, cy, size):
+    entry = _load_ui_icon(name)
+    if entry is None:
+        return False
+    _image, texture, shader, batch = entry
+    shader.bind()
+    shader.uniform_sampler("image", texture)
+    gpu.matrix.push()
+    try:
+        gpu.matrix.translate((cx - size / 2, cy - size / 2))
+        gpu.matrix.scale((size, size))
+        batch.draw(shader)
+    finally:
+        gpu.matrix.pop()
+    return True
+
+
+
+
 def lookup(glyph, mode):
     entry = ICON_MAP.get(glyph)
     if not entry:
@@ -108,7 +201,9 @@ def _load(name):
 
 
 def draw(name, cx, cy, size):
-    """Draw the icon centred at (cx, cy), `size` px. False if missing."""
+    """Draw a Blender UI or tool icon centred at (cx, cy)."""
+    if name in UI_ICON_FILES:
+        return _draw_ui_icon(name, cx, cy, size)
     batch = _batches.get(name, False)
     if batch is False:
         batch = _batches[name] = _load(name)
@@ -126,4 +221,5 @@ def draw(name, cx, cy, size):
 
 
 def exists(name):
-    return (_folder() / f"{name}.dat").is_file()
+    return ((name in UI_ICON_FILES and _ui_icon_path(name).is_file())
+            or (_folder() / f"{name}.dat").is_file())

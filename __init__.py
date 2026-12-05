@@ -814,6 +814,11 @@ def unregister():
         drawing.free_offscreens()
     except Exception:
         pass
+    try:
+        from . import icons
+        icons.free_ui_icons()
+    except Exception:
+        pass
     for cls in reversed(CLASSES + (NOMAD_OT_wait_splash,)):
         try:
             bpy.utils.unregister_class(cls)

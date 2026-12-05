@@ -390,24 +390,24 @@ def _wp_ops(op, area):
 
 # --- Definición de la barra ----------------------------------------------
 LEFT = [
-    ("☰", "File", _file),
-    ("≣", "Outliner", _outliner),
-    ("⊞", "Modifiers", _modifiers),
-    ("⛓", "Constraints / Shape Keys", _constraints),
-    ("▶", "Render", _render),
-    ("◫", "View", _view),
+    ("icon:filebrowser", "File", _file),
+    ("icon:outliner", "Outliner", _outliner),
+    ("icon:modifier", "Modifiers", _modifiers),
+    ("icon:constraint", "Constraints / Shape Keys", _constraints),
+    ("icon:render_still", "Render", _render),
+    ("icon:view3d", "View", _view),
 ]
 
-RIGHT_MATERIAL = ("◈", "Material", _material)
-RIGHT_TOOL = ("⚒", "Tool Settings", _tool_options)
-RIGHT_ADD = ("✚", "Add", _add_menu)
-RIGHT_OBJECT = ("❒", "Object", _object_menu)
+RIGHT_MATERIAL = ("icon:material", "Material", _material)
+RIGHT_TOOL = ("icon:tool_settings", "Tool Settings", _tool_options)
+RIGHT_ADD = ("icon:add", "Add", _add_menu)
+RIGHT_OBJECT = ("icon:object_data", "Object", _object_menu)
 RIGHT_OPTIONS = ("⋯", "Options", _options)
 RIGHT_OPERATORS = ("☷", "Operators", _operators)
 RIGHT_UV = ("▥", "UV", _uv_menu)
-RIGHT_POSE = ("♙", "Pose", _pose_menu)
-RIGHT_DATA = ("⊟", "Data (bone collections, motion paths)", _pose_data)
-RIGHT_BONE = ("⊢", "Bone", _pose_bone)
+RIGHT_POSE = ("icon:pose_hlt", "Pose", _pose_menu)
+RIGHT_DATA = ("icon:armature_data", "Data (bone collections, motion paths)", _pose_data)
+RIGHT_BONE = ("icon:bone_data", "Bone", _pose_bone)
 RIGHT_GP_LAYER = ("⧈", "Layer", _gp_layers)
 RIGHT_GP_OPTIONS = ("⋯", "Options (Draw)", _gp_options)
 RIGHT_GP_OPS = ("☷", "Operators (Grease Pencil, Point, Stroke)",
@@ -416,9 +416,9 @@ RIGHT_CURVE_OPS = ("☷", "Operators (Curve / Surface, Control Points, "
                    "Segments)", _curve_ops)
 RIGHT_CURVE_DATA = ("⊟", "Data (shape, texture space, geometry)",
                     _curve_data)
-RIGHT_ARMATURE = ("♘", "Armature (operators, options)", _armature_edit)
+RIGHT_ARMATURE = ("icon:armature_data", "Armature (operators, options)", _armature_edit)
 RIGHT_GP_MF = ("⋯", "Options (multiframe)", _gp_mf)
-RIGHT_OBJ_DATA = ("⊟", "Data", _obj_data)
+RIGHT_OBJ_DATA = ("icon:object_data", "Data", _obj_data)
 RIGHT_EDIT_MENU = ("☷", "Menu (Metaball / Point Cloud / Lattice / Text)",
                    _edit_menu)
 RIGHT_OPTIONS_C = ("⋯", "Options (orientation, pivot, snapping, falloff)",
@@ -444,21 +444,21 @@ LAYER_MODES = {'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'}
 BRUSH_MODES = LAYER_MODES | {'PAINT_WEIGHT'}
 
 MODE_GLYPHS = {
-    'OBJECT': '▣',
-    'EDIT_MESH': '✎', 'EDIT_ARMATURE': '✎', 'EDIT_CURVE': '✎',
-    'EDIT_SURFACE': '✎', 'EDIT_TEXT': '✎', 'EDIT_METABALL': '✎',
-    'EDIT_LATTICE': '✎', 'EDIT_CURVES': '✎', 'EDIT_GPENCIL': '✎',
-    'POSE': '♙',
-    'SCULPT': '✒', 'SCULPT_CURVES': '✒', 'PAINT_GPENCIL': '✒',
-    'PAINT_VERTEX': '◉',
-    'PAINT_WEIGHT': '◐',
-    'PAINT_TEXTURE': '▤',
-    'PAINT_GREASE_PENCIL': '✒',
-    'EDIT_GREASE_PENCIL': '✎',
-    'VERTEX_GREASE_PENCIL': '◉',
-    'SCULPT_GREASE_PENCIL': '✒',
-    'WEIGHT_GREASE_PENCIL': '◐',
-    'EDIT_POINTCLOUD': '✎',
+    'OBJECT': 'icon:object_datamode',
+    'EDIT_MESH': 'icon:editmode_hlt', 'EDIT_ARMATURE': 'icon:editmode_hlt', 'EDIT_CURVE': 'icon:editmode_hlt',
+    'EDIT_SURFACE': 'icon:editmode_hlt', 'EDIT_TEXT': 'icon:editmode_hlt', 'EDIT_METABALL': 'icon:editmode_hlt',
+    'EDIT_LATTICE': 'icon:editmode_hlt', 'EDIT_CURVES': 'icon:editmode_hlt', 'EDIT_GPENCIL': 'icon:editmode_hlt',
+    'POSE': 'icon:pose_hlt',
+    'SCULPT': 'icon:sculptmode_hlt', 'SCULPT_CURVES': 'icon:sculptmode_hlt', 'PAINT_GPENCIL': 'icon:sculptmode_hlt',
+    'PAINT_VERTEX': 'icon:vpaint_hlt',
+    'PAINT_WEIGHT': 'icon:wpaint_hlt',
+    'PAINT_TEXTURE': 'icon:tpaint_hlt',
+    'PAINT_GREASE_PENCIL': 'icon:sculptmode_hlt',
+    'EDIT_GREASE_PENCIL': 'icon:editmode_hlt',
+    'VERTEX_GREASE_PENCIL': 'icon:vpaint_hlt',
+    'SCULPT_GREASE_PENCIL': 'icon:sculptmode_hlt',
+    'WEIGHT_GREASE_PENCIL': 'icon:wpaint_hlt',
+    'EDIT_POINTCLOUD': 'icon:editmode_hlt',
 }
 
 
