@@ -224,6 +224,11 @@ def _finish_exit():
 def restore_ui(context):
     global _want_exit
     _want_exit = running          # only meaningful if the modal is alive
+    try:
+        from . import _load_state
+        _load_state["active"] = False
+    except ImportError:
+        pass
     context.scene.nomad_ui_active = False
     if editors.active():
         # a real editor is showing: go back to 3D first, then restore
@@ -362,6 +367,13 @@ class NOMAD_OT_modal(bpy.types.Operator):
         context.scene.nomad_ui_active = True
         running = True
         _want_exit = False
+        # Remember manual activation independently of modal.running: Blender
+        # may cancel the modal as part of file loading before load_pre runs.
+        try:
+            from . import _load_state
+            _load_state["active"] = True
+        except ImportError:
+            pass
         try:
             from .panels import disable_unified
             disable_unified(context)

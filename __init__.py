@@ -364,6 +364,9 @@ _timers = []
 _registered = False
 _module_retry_counts = {}
 _module_retry_timers = []
+# State captured before Blender replaces the current .blend data/UI.
+_load_state = {"active": False, "screen": None, "load_ui": None}
+_pending_load = {"keep_active": False, "new_file": False}
 
 
 # ----------------------------------------------------------------------
@@ -480,34 +483,86 @@ def _wait_for_click():
         _start_modal()
 
 
+def _remove_new_file_workspaces():
+    """Keep the general workspace set lean in a new Tablet file."""
+    targets = [ws for ws in bpy.data.workspaces
+               if ws.name.casefold() in {"vfx", "video editing"}]
+    if not targets:
+        return
+    fallback = next((ws for ws in bpy.data.workspaces
+                     if ws not in targets and ws.name == "Layout"), None)
+    if fallback is None:
+        fallback = next((ws for ws in bpy.data.workspaces
+                         if ws not in targets), None)
+    for window in bpy.context.window_manager.windows:
+        try:
+            if window.workspace in targets and fallback is not None:
+                window.workspace = fallback
+        except (AttributeError, RuntimeError, TypeError):
+            pass
+    for workspace in targets:
+        try:
+            bpy.data.workspaces.remove(workspace, do_unlink=True)
+        except (ReferenceError, RuntimeError, TypeError):
+            try:
+                bpy.data.workspaces.remove(workspace)
+            except (ReferenceError, RuntimeError, TypeError):
+                pass
+
+
 def _post_load():
-    """After startup or a file load, once the UI exists."""
+    """Restore Tablet after a file operation, once Blender's UI exists."""
     try:
         _migrate_layout_preferences()
     except Exception:
         traceback.print_exc()
+
+    # The loaded file's scene flag is authoritative for Open with Load UI
+    # and Recover. A preserved screen means Open was performed without Load UI.
+    loaded_active = False
+    try:
+        loaded_active = any(
+            getattr(sc, "nomad_ui_active", False) for sc in bpy.data.scenes)
+    except Exception:
+        pass
+    keep_active = loaded_active or _pending_load["keep_active"]
+    is_new_file = _pending_load["new_file"]
+    _pending_load["keep_active"] = False
+    _pending_load["new_file"] = False
+    _load_state["active"] = False
+    _load_state["screen"] = None
+    _load_state["load_ui"] = None
+
     modal.running = False
     modal._want_exit = False
-    was_active = False
     try:
         for sc in bpy.data.scenes:
-            if getattr(sc, "nomad_ui_active", False):
-                was_active = True
             sc.nomad_ui_active = False
     except Exception:
         pass
+
     viewport_ui.reset()
     try:
         brush_shelf.purge_all()
     except Exception as exc:
         print(f"NomadUI purge: {exc!r}")
-    if _autostart_wanted():
+
+    if is_new_file:
+        _remove_new_file_workspaces()
+
+    if keep_active:
+        # A manually active Tablet session must resume immediately after a
+        # file operation. The splash-click gate is only for Blender startup.
+        _gate["click"] = False
+        _start_modal()
+    elif _autostart_wanted():
         if _gate["click"]:
-            _wait_for_click()            # not before the first click
+            _wait_for_click()
         else:
             _start_modal()
-    elif was_active or modal.any_fullscreen():
+    elif modal.any_fullscreen():
         modal.exit_fullscreen_deferred()
+
     # Release manual starts only after all post-load cleanup is complete.
     _post_pending[0] = False
 
@@ -596,17 +651,96 @@ def _register_class_once(cls):
 
 
 @persistent
+def _on_load_pre(*_args):
+    """Remember Tablet and the current screen before Blender loads a file."""
+    # Keep the explicit activation intent even if Blender has already
+    # cancelled the modal operator while preparing to load the next file.
+    active = bool(_load_state["active"] or modal.running)
+    try:
+        active = active or any(
+            getattr(sc, "nomad_ui_active", False) for sc in bpy.data.scenes)
+    except Exception:
+        pass
+    screen_ptr = None
+    try:
+        window = bpy.context.window
+        if window is not None and window.screen is not None:
+            screen_ptr = window.screen.as_pointer()
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
+    # Read the Open File operator's Load UI option before Blender tears
+    # down the operator context. This is more reliable than comparing screen
+    # pointers, which can change when Tablet owns a maximized/fullscreen area.
+    load_ui = None
+    try:
+        active_operator = bpy.context.active_operator
+        if active_operator and active_operator.bl_idname == "WM_OT_open_mainfile":
+            load_ui = bool(active_operator.load_ui)
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
+    if load_ui is None:
+        try:
+            for operator in reversed(list(bpy.context.window_manager.operators)):
+                if operator.bl_idname == "WM_OT_open_mainfile":
+                    load_ui = bool(operator.load_ui)
+                    break
+        except (AttributeError, ReferenceError, RuntimeError, TypeError):
+            pass
+
+    _load_state["active"] = active
+    _load_state["screen"] = screen_ptr
+    _load_state["load_ui"] = load_ui
+    # Latch the pre-load intent separately: File > New can trigger more than
+    # one load handler, and the factory-startup callback may run after another
+    # callback has already reset the transient load state.
+    _pending_load["keep_active"] = (
+        _pending_load["keep_active"] or active)
+
+
+@persistent
 def _on_load(*_args):
     modal.running = False
     modal._want_exit = False
+
+    # If Blender kept the current screen, this was Open with Load UI disabled.
+    # When Load UI is enabled, the incoming file's saved scene flag decides.
+    same_screen = False
+    try:
+        window = bpy.context.window
+        same_screen = (
+            _load_state["screen"] is not None and
+            window is not None and window.screen is not None and
+            window.screen.as_pointer() == _load_state["screen"])
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
+    load_ui = _load_state.get("load_ui")
+    _pending_load["keep_active"] = bool(
+        _pending_load["keep_active"] or
+        (_load_state["active"] and
+         (load_ui is False or (load_ui is None and same_screen))))
+
+    filepath = str(_args[0]) if _args else ""
+    if filepath and filepath.replace("\\", "/").rsplit("/", 1)[-1].casefold() in {
+            "startup.blend", "factory-startup.blend"}:
+        _pending_load["new_file"] = True
+        _pending_load["keep_active"] = _load_state["active"]
+
     if _gate["click"]:
-        # still waiting for the first click: only make sure that a waiter
-        # will exist (a file load removes the one that was running)
         _schedule_post_load(first=1.5)
         return
-    # Loading a file (e.g. choosing 2D Animation / Sculpting / Storyboarding
-    # on the splash screen) deletes the timers that were pending, but the
-    # flag stayed True and blocked every later schedule: reset both.
+    _cancel_timers()
+    _post_pending[0] = False
+    _schedule_post_load(first=1.5)
+
+
+@persistent
+def _on_factory_startup(*_args):
+    """File > New may load Blender's factory startup workspace set."""
+    _pending_load["new_file"] = True
+    _pending_load["keep_active"] = (
+        _pending_load["keep_active"] or _load_state["active"])
+    modal.running = False
+    modal._want_exit = False
     _cancel_timers()
     _post_pending[0] = False
     _schedule_post_load(first=1.5)
@@ -747,8 +881,9 @@ def register():
             _draw_all, (), 'WINDOW', 'POST_PIXEL')
 
     for handlers, callback in (
+            (bpy.app.handlers.load_pre, _on_load_pre),
             (bpy.app.handlers.load_post, _on_load),
-            (bpy.app.handlers.load_factory_startup_post, _on_load),
+            (bpy.app.handlers.load_factory_startup_post, _on_factory_startup),
             (bpy.app.handlers.save_pre, _on_save_pre),
             (bpy.app.handlers.save_post, _on_save_post)):
         if callback not in handlers:
@@ -771,8 +906,9 @@ def unregister():
     _cancel_module_retry_timers()
     _post_pending[0] = False
 
-    for lst, fn in ((bpy.app.handlers.load_post, _on_load),
-                    (bpy.app.handlers.load_factory_startup_post, _on_load),
+    for lst, fn in ((bpy.app.handlers.load_pre, _on_load_pre),
+                    (bpy.app.handlers.load_post, _on_load),
+                    (bpy.app.handlers.load_factory_startup_post, _on_factory_startup),
                     (bpy.app.handlers.save_pre, _on_save_pre),
                     (bpy.app.handlers.save_post, _on_save_post)):
         if fn in lst:
