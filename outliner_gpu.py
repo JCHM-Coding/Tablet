@@ -133,8 +133,9 @@ def _geom(context, w, h, nrows):
         x1 += panels.BTN + panels.PAD
     y2 = h - BAR_H - 10 - style.top_inset(context)
     y_lo = style._stack_top(context)
-    height = max(HEAD + 2 * PAD + ROW, min(y2 - y_lo,
-                                           HEAD + 2 * PAD + nrows * ROW))
+    min_height = HEAD + 2 * PAD + 3 * 26 + 6
+    height = max(min_height, min(y2 - y_lo,
+                                 HEAD + 2 * PAD + nrows * ROW))
     y1 = y2 - height
     return (x1, y1, x1 + W, y2), y2 - HEAD - PAD, y1 + PAD
 
@@ -264,10 +265,16 @@ def draw(context, w, h, mx, my):
                  color=COL_TXT)
     for key, glyph, r in _head_buttons(rect):
         inside = _in(r, mx, my)
+        active_button = key == "selection" and _selection_menu_open
         drawing.rect(r[0], r[1], r[2], r[3],
-                     panels.COL_HOVER if inside else panels.COL_BTN)
+                     panels.COL_HOVER if inside or active_button
+                     else panels.COL_BTN)
         drawing.text((r[0] + r[2]) / 2, (r[1] + r[3]) / 2 - 7, glyph,
                      size=15, color=COL_TXT, align='CENTER')
+        if key == "selection":
+            mode_mark = {'SET': 'S', 'EXTEND': 'E', 'RANGE': 'R'}[_selection_mode]
+            drawing.text(r[2] - 5, r[1] + 2, mode_mark, size=8,
+                         color=COL_TXT, align='RIGHT')
 
     off = _snap()
     hover = _st["hover"]
