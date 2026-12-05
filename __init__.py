@@ -309,6 +309,9 @@ _handle = None
 _post_pending = [False]
 _quad_log = [0]
 _timers = []
+_registered = False
+_module_retry_counts = {}
+_module_retry_timers = []
 
 
 # ----------------------------------------------------------------------
@@ -460,12 +463,71 @@ def _schedule_post_load(first=3.0):
 
 
 def _cancel_timers():
-    for fn in _timers:
+    for fn in _timers + _module_retry_timers:
         try:
             bpy.app.timers.unregister(fn)
         except (ValueError, RuntimeError):
             pass
     _timers.clear()
+    _module_retry_timers.clear()
+    _module_retry_counts.clear()
+
+
+def _register_module(mod, retry=True):
+    """Register a module, retrying transient startup failures safely."""
+    fn = getattr(mod, "register", None)
+    if fn is None:
+        return True
+    try:
+        fn()
+        _module_retry_counts.pop(mod.__name__, None)
+        return True
+    except Exception:
+        print(f"NomadUI: register failed in {mod.__name__}; will retry")
+        traceback.print_exc()
+        # A module may have registered some classes before failing. Roll back
+        # that partial state before another attempt.
+        cleanup = getattr(mod, "unregister", None)
+        if cleanup is not None:
+            try:
+                cleanup()
+            except Exception:
+                traceback.print_exc()
+        if retry and not safety.exiting():
+            count = _module_retry_counts.get(mod.__name__, 0) + 1
+            _module_retry_counts[mod.__name__] = count
+            if count <= 5:
+                def _retry(target=mod):
+                    if safety.exiting():
+                        return None
+                    if _register_module(target, retry=False):
+                        return None
+                    attempts = _module_retry_counts.get(target.__name__, 0)
+                    if attempts < 5:
+                        _module_retry_counts[target.__name__] = attempts + 1
+                        return 0.75
+                    print(f"NomadUI: giving up registering {target.__name__}")
+                    return None
+                _module_retry_timers.append(_retry)
+                try:
+                    bpy.app.timers.register(_retry, first_interval=0.75,
+                                            persistent=True)
+                except (RuntimeError, ValueError):
+                    pass
+        return False
+
+
+def _register_class_once(cls):
+    """Avoid duplicate RNA registrations after an interrupted enable cycle."""
+    existing = getattr(bpy.types, cls.__name__, None)
+    if existing is cls:
+        return
+    if existing is not None:
+        try:
+            bpy.utils.unregister_class(existing)
+        except (RuntimeError, TypeError):
+            pass
+    bpy.utils.register_class(cls)
 
 
 @persistent
@@ -580,6 +642,10 @@ def _draw_all():
 # ----------------------------------------------------------------------
 
 def register():
+    global _handle, _registered
+    if _registered:
+        return
+
     bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
     bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
         default=False)
@@ -599,36 +665,32 @@ def register():
         description="Top corner of the viewport for the navigation gizmo",
         items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
     for cls in CLASSES + (NOMAD_OT_wait_splash,):
-        bpy.utils.register_class(cls)
+        _register_class_once(cls)
 
     for mod in MODULES:
-        fn = getattr(mod, "register", None)
-        if fn is None:
-            continue
-        try:
-            fn()
-        except Exception:
-            print(f"NomadUI: register failed in {mod.__name__}")
-            traceback.print_exc()
+        _register_module(mod)
 
-    global _handle
-    _handle = bpy.types.SpaceView3D.draw_handler_add(
-        _draw_all, (), 'WINDOW', 'POST_PIXEL')
+    if _handle is None:
+        _handle = bpy.types.SpaceView3D.draw_handler_add(
+            _draw_all, (), 'WINDOW', 'POST_PIXEL')
 
-    bpy.app.handlers.load_post.append(_on_load)
-    bpy.app.handlers.load_factory_startup_post.append(_on_load)
-    bpy.app.handlers.save_pre.append(_on_save_pre)
-    bpy.app.handlers.save_post.append(_on_save_post)
+    for handlers, callback in (
+            (bpy.app.handlers.load_post, _on_load),
+            (bpy.app.handlers.load_factory_startup_post, _on_load),
+            (bpy.app.handlers.save_pre, _on_save_pre),
+            (bpy.app.handlers.save_post, _on_save_post)):
+        if callback not in handlers:
+            handlers.append(callback)
     _gate["click"] = True
     _schedule_post_load(first=3.0)
-    try:
-        style.install()
-    except Exception:
-        traceback.print_exc()
+    # UI-dependent wrappers must be installed only after Blender has created
+    # a real, sized viewport. This avoids startup timing failures.
+    _when_ready(style.install, first=0.5, tries=120)
+    _registered = True
 
 
 def unregister():
-    global _handle
+    global _handle, _registered
 
     if safety.quitting():
         return          # Blender is closing: touch nothing at all
@@ -683,6 +745,7 @@ def unregister():
             bpy.utils.unregister_class(cls)
         except RuntimeError:
             pass
+    _registered = False
     for name in ("nomad_ui_active", "nomad_scrub_visible",
                  "nomad_color_overlay", "nomad_nav_gizmo",
                  "nomad_fav_bar", "nomad_undo_pos",
