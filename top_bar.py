@@ -394,8 +394,8 @@ LEFT = [
     ("icon:outliner", "Outliner", _outliner),
     ("icon:modifier", "Modifiers", _modifiers),
     ("icon:constraint", "Constraints / Shape Keys", _constraints),
-    ("icon:render_still", "Render", _render),
-    ("icon:view3d", "View", _view),
+    ("icon:restrict_render_off", "Render", _render),
+    ("icon:restrict_view_on", "View", _view),
 ]
 
 RIGHT_MATERIAL = ("icon:material", "Material", _material)
