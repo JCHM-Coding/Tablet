@@ -349,9 +349,13 @@ def _when_ready(fn, first=3.0, tries=240):
         if _ready():
             try:
                 fn()
+                return None
             except Exception:
                 traceback.print_exc()
-            return None
+                # A sized viewport can exist before every Blender UI service
+                # is ready. Retry transient callback failures instead of
+                # silently abandoning addon initialization.
+                return 0.5 if count[0] < tries else None
         return 0.5 if count[0] < tries else None
     _timers.append(_run)
     try:
