@@ -338,7 +338,7 @@ def _assets_popup(op, area):
     asset_gpu.toggle()
     
 
-RIGHT_ASSETS = ("❏", "Assets", _assets_popup)
+RIGHT_ASSETS = ("icon:asset_manager", "Assets", _assets_popup)
 
 
 def _poselib_popup(op, area):
@@ -346,7 +346,7 @@ def _poselib_popup(op, area):
     asset_gpu.toggle()
 
 
-RIGHT_POSELIB = ("☺", "Pose Library", _poselib_popup)
+RIGHT_POSELIB = ("icon:pose_hlt", "Pose Library", _poselib_popup)
 
 
 def _edit_menu(op, area):
@@ -390,55 +390,516 @@ def _wp_ops(op, area):
 
 # --- Definición de la barra ----------------------------------------------
 LEFT = [
-    ("☰", "File", _file),
-    ("≣", "Outliner", _outliner),
-    ("⊞", "Modifiers", _modifiers),
-    ("⛓", "Constraints / Shape Keys", _constraints),
-    ("▶", "Render", _render),
-    ("◫", "View", _view),
+    ("icon:filebrowser", "File", _file),
+    ("icon:outliner", "Outliner", _outliner),
+    ("icon:modifier", "Modifiers", _modifiers),
+    ("icon:constraint", "Constraints / Shape Keys", _constraints),
+    ("icon:render_still", "Render", _render),
+    ("icon:view3d", "View", _view),
 ]
 
-RIGHT_MATERIAL = ("◈", "Material", _material)
-RIGHT_TOOL = ("⚒", "Tool (opciones)", _tool_options)
-RIGHT_ADD = ("✚", "Add", _add_menu)
-RIGHT_OBJECT = ("❒", "Object", _object_menu)
-RIGHT_OPTIONS = ("⋯", "Options", _options)
-RIGHT_OPERATORS = ("☷", "Operators", _operators)
-RIGHT_UV = ("▥", "UV", _uv_menu)
-RIGHT_POSE = ("♙", "Pose", _pose_menu)
-RIGHT_DATA = ("⊟", "Data (bone collections, motion paths)", _pose_data)
-RIGHT_BONE = ("⊢", "Bone", _pose_bone)
-RIGHT_GP_LAYER = ("⧈", "Layer", _gp_layers)
-RIGHT_GP_OPTIONS = ("⋯", "Options (Draw)", _gp_options)
-RIGHT_GP_OPS = ("☷", "Operators (Grease Pencil, Point, Stroke)",
+RIGHT_MATERIAL = ("icon:material", "Material", _material)
+RIGHT_TOOL = ("icon:tool_settings", "Tool Settings", _tool_options)
+RIGHT_ADD = ("icon:add", "Add", _add_menu)
+RIGHT_OBJECT = ("icon:object_data", "Object", _object_menu)
+RIGHT_OPTIONS = ("icon:preferences", "Options", _options)
+RIGHT_OPERATORS = ("icon:preferences", "Operators", _operators)
+RIGHT_UV = ("icon:uv", "UV", _uv_menu)
+RIGHT_POSE = ("icon:pose_hlt", "Pose", _pose_menu)
+RIGHT_DATA = ("icon:armature_data", "Data (bone collections, motion paths)", _pose_data)
+RIGHT_BONE = ("icon:bone_data", "Bone", _pose_bone)
+RIGHT_GP_LAYER = ("icon:greasepencil", "Layer", _gp_layers)
+RIGHT_GP_OPTIONS = ("icon:tool_settings", "Options (Draw)", _gp_options)
+RIGHT_GP_OPS = ("icon:preferences", "Operators (Grease Pencil, Point, Stroke)",
                 _gp_edit_ops)
-RIGHT_CURVE_OPS = ("☷", "Operators (Curve / Surface, Control Points, "
+RIGHT_CURVE_OPS = ("icon:preferences", "Operators (Curve / Surface, Control Points, "
                    "Segments)", _curve_ops)
-RIGHT_CURVE_DATA = ("⊟", "Data (shape, texture space, geometry)",
+RIGHT_CURVE_DATA = ("icon:object_data", "Data (shape, texture space, geometry)",
                     _curve_data)
-RIGHT_ARMATURE = ("♘", "Armature (operators, options)", _armature_edit)
-RIGHT_GP_MF = ("⋯", "Options (multiframe)", _gp_mf)
-RIGHT_OBJ_DATA = ("⊟", "Data", _obj_data)
-RIGHT_EDIT_MENU = ("☷", "Menu (Metaball / Point Cloud / Lattice / Text)",
+RIGHT_ARMATURE = ("icon:armature_data", "Armature (operators, options)", _armature_edit)
+RIGHT_GP_MF = ("icon:tool_settings", "Options (multiframe)", _gp_mf)
+RIGHT_OBJ_DATA = ("icon:object_data", "Data", _obj_data)
+RIGHT_EDIT_MENU = ("icon:preferences", "Menu (Metaball / Point Cloud / Lattice / Text)",
                    _edit_menu)
-RIGHT_OPTIONS_C = ("⋯", "Options (orientation, pivot, snapping, falloff)",
+RIGHT_OPTIONS_C = ("icon:preferences", "Options (orientation, pivot, snapping, falloff)",
                    _options_c)
 
 OBJ_DATA_TYPES = {'META', 'POINTCLOUD', 'LATTICE', 'FONT', 'VOLUME',
                   'EMPTY', 'LIGHT', 'LIGHT_PROBE', 'CAMERA', 'SPEAKER'}
 EDIT_C_MODES = {'EDIT_METABALL', 'EDIT_POINTCLOUD', 'EDIT_LATTICE',
                 'EDIT_TEXT'}
-RIGHT_TEXOBJ = ("▩", "Texture (object): slots + masking", _tex_obj)
-RIGHT_TEXOPT = ("⋮", "Texture Paint options (bleed, dither, external editor)",
+RIGHT_TEXOBJ = ("icon:texture", "Texture (object): slots + masking", _tex_obj)
+RIGHT_TEXOPT = ("icon:tool_settings", "Texture Paint options (bleed, dither, external editor)",
                 _tex_options)
-RIGHT_VP_ATTR = ("▦", "Attributes (color attributes, automasking)", _vp_attr)
-RIGHT_VP_OPS = ("☷", "Operators (Paint menu)", _vp_ops)
-RIGHT_WP_GROUPS = ("⌗", "Vertex groups", _wp_groups)
-RIGHT_WP_OPS = ("☷", "Operators (Weights, Select, Options)", _wp_ops)
-RIGHT_LAYERS = ("▤", "Layers (Ucupaint)", _layers)
-RIGHT_BRUSHES = ("▣", "Brushes", _tool_picker)
-RIGHT_SETTINGS = ("⚙", "Ajustes (panel N)", _settings)
-RIGHT_EXIT = ("✕", "Salir del modo tablet", _exit)
+RIGHT_VP_ATTR = ("icon:attributes", "Attributes (color attributes, automasking)", _vp_attr)
+RIGHT_VP_OPS = ("icon:preferences", "Operators (Paint menu)", _vp_ops)
+RIGHT_WP_GROUPS = ("icon:group_vertex", "Vertex groups", _wp_groups)
+RIGHT_WP_OPS = ("icon:preferences", "Operators (Weights, Select, Options)", _wp_ops)
+RIGHT_LAYERS = ("icon:renderlayers", "Layers (Ucupaint)", _layers)
+RIGHT_BRUSHES = ("icon:brush_data", "Brushes", _tool_picker)
+RIGHT_SETTINGS = ("icon:preferences", "N-Panel Settings", _settings)
+RIGHT_EXIT = ("icon:cancel", "Exit Tablet Mode", _exit)
+
+LAYER_MODES = {'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'}
+BRUSH_MODES = LAYER_MODES | {'PAINT_WEIGHT'}
+
+MODE_GLYPHS = {
+    'OBJECT': 'icon:object_datamode',
+    'EDIT_MESH': 'icon:editmode_hlt', 'EDIT_ARMATURE': 'icon:editmode_hlt',
+    'EDIT_CURVE': 'icon:editmode_hlt', 'EDIT_SURFACE': 'icon:editmode_hlt',
+    'EDIT_TEXT': 'icon:editmode_hlt', 'EDIT_METABALL': 'icon:editmode_hlt',
+    'EDIT_LATTICE': 'icon:editmode_hlt', 'EDIT_CURVES': 'icon:editmode_hlt',
+    'EDIT_GPENCIL': 'icon:editmode_hlt', 'EDIT_GREASE_PENCIL': 'icon:editmode_hlt',
+    'EDIT_POINTCLOUD': 'icon:editmode_hlt',
+    'POSE': 'icon:pose_hlt',
+    'SCULPT': 'icon:sculptmode_hlt', 'SCULPT_CURVES': 'icon:sculptmode_hlt',
+    'SCULPT_GREASE_PENCIL': 'icon:sculptmode_hlt',
+    'PAINT_GPENCIL': 'icon:paintmode_hlt',
+    'PAINT_VERTEX': 'icon:vpaint_hlt', 'VERTEX_GREASE_PENCIL': 'icon:vpaint_hlt',
+    'PAINT_WEIGHT': 'icon:wpaint_hlt', 'WEIGHT_GREASE_PENCIL': 'icon:wpaint_hlt',
+    'PAINT_TEXTURE': 'icon:tpaint_hlt',
+    'PAINT_GREASE_PENCIL': 'icon:paintmode_hlt',
+}port bpy
+from . import drawing
+from . import style
+
+# --- Estilo -------------------------------------------------------------
+BAR_H = 46
+BTN = 36
+MODE_W = 70
+PAD = 6
+MARGIN = 8
+COL_BAR = (0.06, 0.06, 0.07, 0.96)
+COL_BTN = (0.16, 0.16, 0.18, 1.0)
+COL_HOVER = (0.22, 0.48, 0.85, 1.0)
+COL_GLYPH = (1, 1, 1, 1)
+COL_TIP = (0.85, 0.87, 0.9, 1.0)
+
+mouse = (0.0, 0.0)
+tip_now = None
+drag_state = None   # (kind, val0, mx0) mientras se arrastra
+
+# --- Helpers ------------------------------------------------------------
+def view3d_areas(context=None):
+    ctx = context or bpy.context
+    for screen in [w.screen for w in ctx.window_manager.windows]:
+        for a in screen.areas:
+            if a.type == 'VIEW_3D':
+                yield a
+
+
+def toggle_fullscreen(op, area=None):
+    if area is None:
+        area = next(view3d_areas(), None)
+    if area is None:
+        if op:
+            op.report({'WARNING'}, "No hay viewport 3D")
+        return
+    try:
+        with bpy.context.temp_override(area=area):
+            bpy.ops.screen.screen_full_area('INVOKE_DEFAULT',
+                                            use_hide_panels=True)
+    except RuntimeError as exc:
+        if op:
+            op.report({'WARNING'}, f"Pantalla completa: {exc}")
+
+
+# --- Timeline scrub ------------------------------------------------------
+SCRUB_H = 51        # strip = SCRUB_H - 6 = 45 = 1.5 x CTRL_H
+CTRL_H = 30
+SCRUB_Y = 0
+COL_PLAY = (0.22, 0.48, 0.85, 1.0)
+COL_KEY = (0.95, 0.78, 0.25, 1.0)
+COL_AUTO_ON = (0.85, 0.25, 0.25, 1.0)
+COL_AUTO_OFF = (0.45, 0.45, 0.5, 1.0)
+
+
+_clip_ctx = [False]          # True while the Clip Editor strip is drawn / used
+
+
+def timeline_on(context):
+    """Is the scrub / dope sheet strip shown? In the 3D view when the
+    Timeline switch is on; in the Movie Clip Editor (clip_dope.py) when its
+    Dope Sheet button is on."""
+    sc = context.scene
+    return bool(getattr(sc, "nomad_scrub_visible", False)
+                or (_clip_ctx[0] and getattr(sc, "nomad_clip_dope", False)))
+
+
+def _scrub_modes(context):
+    if _clip_ctx[0]:
+        return True               # the Clip Editor has no 3D modes
+    mode = context.mode
+    obj = context.active_object
+    return (mode in {'OBJECT', 'POSE'} or
+            (obj is not None and
+             (mode in {'PAINT_GPENCIL', 'PAINT_GREASE_PENCIL'}
+              or mode.startswith('DRAW'))))
+              
+
+def _frame_at_x(w, mx, sc):
+    t = (mx - MARGIN) / max(1, (w - 2 * MARGIN))
+    return int(round(sc.frame_start + t * (sc.frame_end
+                                           - sc.frame_start)))
+
+
+def _x_at_frame(w, f, sc):
+    t = (f - sc.frame_start) / max(1, (sc.frame_end - sc.frame_start))
+    return MARGIN + t * (w - 2 * MARGIN)
+
+
+def _keyframes(obj):
+    from . import timeline_ext
+    return timeline_ext.object_frames(obj)
+
+
+def _defer(fn):
+    """Ejecutar un operador de pantalla fuera del modal (regla de oro)."""
+    def _run():
+        try:
+            fn()
+        except RuntimeError as exc:
+            print(f"NomadUI scrub: {exc}")
+        return None
+    try:
+        bpy.app.timers.register(_run, first_interval=0.01)
+    except RuntimeError:
+        pass
+
+
+def _kf_paths():
+    return ('location', 'rotation_euler', 'scale')
+
+
+def _ins_keyframe(context):
+    obj = context.active_object
+    targets = []
+    if context.mode == 'POSE' and context.selected_pose_bones:
+        targets = list(context.selected_pose_bones)
+    elif obj is not None:
+        targets = [obj]
+    for target in targets:
+        for path in _kf_paths():
+            try:
+                target.keyframe_insert(path)
+            except RuntimeError:
+                pass
+
+
+def _del_keyframe(context):
+    obj = context.active_object
+    targets = []
+    if context.mode == 'POSE' and context.selected_pose_bones:
+        targets = list(context.selected_pose_bones)
+    elif obj is not None:
+        targets = [obj]
+    for target in targets:
+        for path in _kf_paths():
+            try:
+                target.keyframe_delete(path)
+            except RuntimeError:
+                pass
+
+
+_drag_moved = [0]       # px moved while dragging a numeric field
+
+
+# --- Acciones -----------------------------------------------------------
+def _file(op, area):
+    import bpy
+
+    def _run():
+        try:
+            bpy.ops.wm.call_menu('INVOKE_DEFAULT', name="TOPBAR_MT_file")
+        except (RuntimeError, AttributeError) as exc:
+            print(f"NomadUI file: {exc}")
+        return None
+
+    try:
+        bpy.app.timers.register(_run, first_interval=0.01)
+    except RuntimeError:
+        pass
+
+
+def _outliner(op, area):
+    from . import outliner_gpu
+    outliner_gpu.toggle()
+
+
+def _modifiers(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_modifiers")
+
+
+def _material(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_material")
+
+
+def _render(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_render")
+
+
+def _view(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_view")
+
+
+def _mode_selector(op, area):
+    from .sculpt_popups import open_menu_deferred
+    open_menu_deferred("NOMAD_MT_modes")
+
+
+def _tool_options(op, area):
+    from .sculpt_panels import open_tool_props
+    open_tool_props()
+
+
+def _layers(op, area):
+    import bpy
+
+    def _run():
+        C = bpy.context
+        try:
+            region = next((r for r in area.regions if r.type == 'WINDOW'), None)
+            with C.temp_override(area=area, region=region):
+                bpy.ops.wm.call_panel('INVOKE_DEFAULT', name="VIEW3D_PT_YPaint_main_ui")
+        except (RuntimeError, AttributeError) as exc:
+            print(f"NomadUI layers: {exc}")
+        return None
+
+    try:
+        bpy.app.timers.register(_run, first_interval=0.01)
+    except RuntimeError:
+        pass
+
+
+def _tool_picker(op, area):
+    from .brush_shelf import open_popup
+    open_popup("NOMAD_PT_brushes")
+
+
+def _settings(op, area):
+    space = area.spaces.active
+    space.show_region_ui = not space.show_region_ui
+    area.tag_redraw()
+
+
+def _timeline(op, area):
+    sc = bpy.context.scene
+    sc.nomad_scrub_visible = not sc.nomad_scrub_visible
+
+
+def _exit(op, area):
+    bpy.context.scene.nomad_ui_active = False
+    toggle_fullscreen(op, area)
+
+
+# --- Nuevos botones --------------------------------------------------------
+def _constraints(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_constraints")
+
+
+def _add_menu(op, area):
+    from .sculpt_popups import open_menu_deferred
+    open_menu_deferred("VIEW3D_MT_add")
+
+
+def _object_menu(op, area):
+    from .sculpt_popups import open_menu_deferred
+    # the copy of the Object menu whose drag operators (Move, Rotate, Scale...)
+    # use the same gesture as in edit mode (see edit_ops.py)
+    from . import edit_ops
+    edit_ops.ensure_proxies()
+    proxy = "NOMAD_MT_p_VIEW3D_MT_object"
+    open_menu_deferred(proxy if hasattr(bpy.types, proxy)
+                       else "VIEW3D_MT_object")
+
+
+def _options(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_options")
+
+def _operators(op, area):
+    from .sculpt_popups import open_menu_deferred
+    from . import edit_ops
+    edit_ops.ensure_proxies()
+    # a menu closes when an item is activated: the next press reaches the
+    # viewport, where the armed operator starts (see edit_ops.py)
+    open_menu_deferred("NOMAD_MT_edit_operators")
+
+
+def _uv_menu(op, area):
+    from .mesh_panels import UV_MENU
+    from .sculpt_popups import open_menu_deferred
+    menu = UV_MENU.get(bpy.context.mode)
+    if menu:
+        open_menu_deferred(menu)
+        
+        
+def _pose_menu(op, area):
+    from .sculpt_popups import open_menu_deferred
+    open_menu_deferred("VIEW3D_MT_pose")
+
+
+def _pose_data(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_pose_data")
+
+
+def _pose_bone(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_pose_bone")
+    
+
+def _gp_layers(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_gp_layers")
+
+
+def _gp_options(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_gp_options")
+    
+
+def _gp_edit_ops(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_gp_edit_ops")
+
+
+def _curve_ops(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_curve_ops")
+
+
+def _curve_data(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_curve_data")
+    
+    
+def _armature_edit(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_armature_edit")
+
+
+def _gp_mf(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_gp_mf")
+    
+    
+def _obj_data(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_object_data")
+
+
+def _assets_popup(op, area):
+    from . import asset_gpu
+    asset_gpu.toggle()
+    
+
+RIGHT_ASSETS = ("icon:asset_manager", "Assets", _assets_popup)
+
+
+def _poselib_popup(op, area):
+    from . import asset_gpu
+    asset_gpu.toggle()
+
+
+RIGHT_POSELIB = ("icon:pose_hlt", "Pose Library", _poselib_popup)
+
+
+def _edit_menu(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_edit_menu")
+
+
+def _options_c(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_options_c")
+
+
+def _tex_obj(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_tp_object")
+
+
+def _tex_options(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_tp_options")
+    
+    
+def _vp_attr(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_vp_attributes")
+
+
+def _vp_ops(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_vp_operators")
+
+
+def _wp_groups(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_wp_groups")
+
+
+def _wp_ops(op, area):
+    from .sculpt_popups import open_panel_deferred
+    open_panel_deferred("NOMAD_PT_wp_operators")
+
+# --- Definición de la barra ----------------------------------------------
+LEFT = [
+    ("icon:filebrowser", "File", _file),
+    ("icon:outliner", "Outliner", _outliner),
+    ("icon:modifier", "Modifiers", _modifiers),
+    ("icon:constraint", "Constraints / Shape Keys", _constraints),
+    ("icon:render_still", "Render", _render),
+    ("icon:view3d", "View", _view),
+]
+
+RIGHT_MATERIAL = ("icon:material", "Material", _material)
+RIGHT_TOOL = ("icon:tool_settings", "Tool Settings", _tool_options)
+RIGHT_ADD = ("icon:add", "Add", _add_menu)
+RIGHT_OBJECT = ("icon:object_data", "Object", _object_menu)
+RIGHT_OPTIONS = ("icon:preferences", "Options", _options)
+RIGHT_OPERATORS = ("icon:preferences", "Operators", _operators)
+RIGHT_UV = ("icon:uv", "UV", _uv_menu)
+RIGHT_POSE = ("icon:pose_hlt", "Pose", _pose_menu)
+RIGHT_DATA = ("icon:armature_data", "Data (bone collections, motion paths)", _pose_data)
+RIGHT_BONE = ("icon:bone_data", "Bone", _pose_bone)
+RIGHT_GP_LAYER = ("icon:greasepencil", "Layer", _gp_layers)
+RIGHT_GP_OPTIONS = ("icon:tool_settings", "Options (Draw)", _gp_options)
+RIGHT_GP_OPS = ("icon:preferences", "Operators (Grease Pencil, Point, Stroke)",
+                _gp_edit_ops)
+RIGHT_CURVE_OPS = ("icon:preferences", "Operators (Curve / Surface, Control Points, "
+                   "Segments)", _curve_ops)
+RIGHT_CURVE_DATA = ("icon:object_data", "Data (shape, texture space, geometry)",
+                    _curve_data)
+RIGHT_ARMATURE = ("icon:armature_data", "Armature (operators, options)", _armature_edit)
+RIGHT_GP_MF = ("icon:tool_settings", "Options (multiframe)", _gp_mf)
+RIGHT_OBJ_DATA = ("icon:object_data", "Data", _obj_data)
+RIGHT_EDIT_MENU = ("icon:preferences", "Menu (Metaball / Point Cloud / Lattice / Text)",
+                   _edit_menu)
+RIGHT_OPTIONS_C = ("icon:preferences", "Options (orientation, pivot, snapping, falloff)",
+                   _options_c)
+
+OBJ_DATA_TYPES = {'META', 'POINTCLOUD', 'LATTICE', 'FONT', 'VOLUME',
+                  'EMPTY', 'LIGHT', 'LIGHT_PROBE', 'CAMERA', 'SPEAKER'}
+EDIT_C_MODES = {'EDIT_METABALL', 'EDIT_POINTCLOUD', 'EDIT_LATTICE',
+                'EDIT_TEXT'}
+RIGHT_TEXOBJ = ("icon:texture", "Texture (object): slots + masking", _tex_obj)
+RIGHT_TEXOPT = ("icon:tool_settings", "Texture Paint options (bleed, dither, external editor)",
+                _tex_options)
+RIGHT_VP_ATTR = ("icon:attributes", "Attributes (color attributes, automasking)", _vp_attr)
+RIGHT_VP_OPS = ("icon:preferences", "Operators (Paint menu)", _vp_ops)
+RIGHT_WP_GROUPS = ("icon:group_vertex", "Vertex groups", _wp_groups)
+RIGHT_WP_OPS = ("icon:preferences", "Operators (Weights, Select, Options)", _wp_ops)
+RIGHT_LAYERS = ("icon:renderlayers", "Layers (Ucupaint)", _layers)
+RIGHT_BRUSHES = ("icon:brush_data", "Brushes", _tool_picker)
+RIGHT_SETTINGS = ("icon:preferences", "N-Panel Settings", _settings)
+RIGHT_EXIT = ("icon:cancel", "Exit Tablet Mode", _exit)
 
 LAYER_MODES = {'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'}
 BRUSH_MODES = LAYER_MODES | {'PAINT_WEIGHT'}
