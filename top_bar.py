@@ -338,7 +338,7 @@ def _assets_popup(op, area):
     asset_gpu.toggle()
     
 
-RIGHT_ASSETS = ("icon:asset_manager", "Assets", _assets_popup)
+RIGHT_ASSETS = ("❏", "Assets", _assets_popup)
 
 
 def _poselib_popup(op, area):
@@ -346,7 +346,7 @@ def _poselib_popup(op, area):
     asset_gpu.toggle()
 
 
-RIGHT_POSELIB = ("icon:pose_hlt", "Pose Library", _poselib_popup)
+RIGHT_POSELIB = ("☺", "Pose Library", _poselib_popup)
 
 
 def _edit_menu(op, area):
@@ -390,75 +390,75 @@ def _wp_ops(op, area):
 
 # --- Definición de la barra ----------------------------------------------
 LEFT = [
-    ("icon:filebrowser", "File", _file),
-    ("icon:outliner", "Outliner", _outliner),
-    ("icon:modifier", "Modifiers", _modifiers),
-    ("icon:constraint", "Constraints / Shape Keys", _constraints),
-    ("icon:render_still", "Render", _render),
-    ("icon:view3d", "View", _view),
+    ("☰", "File", _file),
+    ("≣", "Outliner", _outliner),
+    ("⊞", "Modifiers", _modifiers),
+    ("⛓", "Constraints / Shape Keys", _constraints),
+    ("▶", "Render", _render),
+    ("◫", "View", _view),
 ]
 
-RIGHT_MATERIAL = ("icon:material", "Material", _material)
-RIGHT_TOOL = ("icon:tool_settings", "Tool Settings", _tool_options)
-RIGHT_ADD = ("icon:add", "Add", _add_menu)
-RIGHT_OBJECT = ("icon:object_data", "Object", _object_menu)
-RIGHT_OPTIONS = ("icon:preferences", "Options", _options)
-RIGHT_OPERATORS = ("icon:preferences", "Operators", _operators)
-RIGHT_UV = ("icon:uv", "UV", _uv_menu)
-RIGHT_POSE = ("icon:pose_hlt", "Pose", _pose_menu)
-RIGHT_DATA = ("icon:armature_data", "Data (bone collections, motion paths)", _pose_data)
-RIGHT_BONE = ("icon:bone_data", "Bone", _pose_bone)
-RIGHT_GP_LAYER = ("icon:greasepencil", "Layer", _gp_layers)
-RIGHT_GP_OPTIONS = ("icon:tool_settings", "Options (Draw)", _gp_options)
-RIGHT_GP_OPS = ("icon:preferences", "Operators (Grease Pencil, Point, Stroke)",
+RIGHT_MATERIAL = ("◈", "Material", _material)
+RIGHT_TOOL = ("⚒", "Tool Settings", _tool_options)
+RIGHT_ADD = ("✚", "Add", _add_menu)
+RIGHT_OBJECT = ("❒", "Object", _object_menu)
+RIGHT_OPTIONS = ("⋯", "Options", _options)
+RIGHT_OPERATORS = ("☷", "Operators", _operators)
+RIGHT_UV = ("▥", "UV", _uv_menu)
+RIGHT_POSE = ("♙", "Pose", _pose_menu)
+RIGHT_DATA = ("⊟", "Data (bone collections, motion paths)", _pose_data)
+RIGHT_BONE = ("⊢", "Bone", _pose_bone)
+RIGHT_GP_LAYER = ("⧈", "Layer", _gp_layers)
+RIGHT_GP_OPTIONS = ("⋯", "Options (Draw)", _gp_options)
+RIGHT_GP_OPS = ("☷", "Operators (Grease Pencil, Point, Stroke)",
                 _gp_edit_ops)
-RIGHT_CURVE_OPS = ("icon:preferences", "Operators (Curve / Surface, Control Points, "
+RIGHT_CURVE_OPS = ("☷", "Operators (Curve / Surface, Control Points, "
                    "Segments)", _curve_ops)
-RIGHT_CURVE_DATA = ("icon:object_data", "Data (shape, texture space, geometry)",
+RIGHT_CURVE_DATA = ("⊟", "Data (shape, texture space, geometry)",
                     _curve_data)
-RIGHT_ARMATURE = ("icon:armature_data", "Armature (operators, options)", _armature_edit)
-RIGHT_GP_MF = ("icon:tool_settings", "Options (multiframe)", _gp_mf)
-RIGHT_OBJ_DATA = ("icon:object_data", "Data", _obj_data)
-RIGHT_EDIT_MENU = ("icon:preferences", "Menu (Metaball / Point Cloud / Lattice / Text)",
+RIGHT_ARMATURE = ("♘", "Armature (operators, options)", _armature_edit)
+RIGHT_GP_MF = ("⋯", "Options (multiframe)", _gp_mf)
+RIGHT_OBJ_DATA = ("⊟", "Data", _obj_data)
+RIGHT_EDIT_MENU = ("☷", "Menu (Metaball / Point Cloud / Lattice / Text)",
                    _edit_menu)
-RIGHT_OPTIONS_C = ("icon:preferences", "Options (orientation, pivot, snapping, falloff)",
+RIGHT_OPTIONS_C = ("⋯", "Options (orientation, pivot, snapping, falloff)",
                    _options_c)
 
 OBJ_DATA_TYPES = {'META', 'POINTCLOUD', 'LATTICE', 'FONT', 'VOLUME',
                   'EMPTY', 'LIGHT', 'LIGHT_PROBE', 'CAMERA', 'SPEAKER'}
 EDIT_C_MODES = {'EDIT_METABALL', 'EDIT_POINTCLOUD', 'EDIT_LATTICE',
                 'EDIT_TEXT'}
-RIGHT_TEXOBJ = ("icon:texture", "Texture (object): slots + masking", _tex_obj)
-RIGHT_TEXOPT = ("icon:tool_settings", "Texture Paint options (bleed, dither, external editor)",
+RIGHT_TEXOBJ = ("▩", "Texture (object): slots + masking", _tex_obj)
+RIGHT_TEXOPT = ("⋮", "Texture Paint options (bleed, dither, external editor)",
                 _tex_options)
-RIGHT_VP_ATTR = ("icon:group_vcol", "Attributes (color attributes, automasking)", _vp_attr)
-RIGHT_VP_OPS = ("icon:preferences", "Operators (Paint menu)", _vp_ops)
-RIGHT_WP_GROUPS = ("icon:group_vertex", "Vertex groups", _wp_groups)
-RIGHT_WP_OPS = ("icon:preferences", "Operators (Weights, Select, Options)", _wp_ops)
-RIGHT_LAYERS = ("icon:renderlayers", "Layers (Ucupaint)", _layers)
-RIGHT_BRUSHES = ("icon:brush_data", "Brushes", _tool_picker)
-RIGHT_SETTINGS = ("icon:preferences", "N-Panel Settings", _settings)
-RIGHT_EXIT = ("icon:cancel", "Exit Tablet Mode", _exit)
+RIGHT_VP_ATTR = ("▦", "Attributes (color attributes, automasking)", _vp_attr)
+RIGHT_VP_OPS = ("☷", "Operators (Paint menu)", _vp_ops)
+RIGHT_WP_GROUPS = ("⌗", "Vertex groups", _wp_groups)
+RIGHT_WP_OPS = ("☷", "Operators (Weights, Select, Options)", _wp_ops)
+RIGHT_LAYERS = ("▤", "Layers (Ucupaint)", _layers)
+RIGHT_BRUSHES = ("▣", "Brushes", _tool_picker)
+RIGHT_SETTINGS = ("⚙", "N-Panel Settings", _settings)
+RIGHT_EXIT = ("✕", "Exit Tablet Mode", _exit)
 
 LAYER_MODES = {'SCULPT', 'PAINT_VERTEX', 'PAINT_TEXTURE'}
 BRUSH_MODES = LAYER_MODES | {'PAINT_WEIGHT'}
 
 MODE_GLYPHS = {
-    'OBJECT': 'icon:object_datamode',
-    'EDIT_MESH': 'icon:editmode_hlt', 'EDIT_ARMATURE': 'icon:editmode_hlt',
-    'EDIT_CURVE': 'icon:editmode_hlt', 'EDIT_SURFACE': 'icon:editmode_hlt',
-    'EDIT_TEXT': 'icon:editmode_hlt', 'EDIT_METABALL': 'icon:editmode_hlt',
-    'EDIT_LATTICE': 'icon:editmode_hlt', 'EDIT_CURVES': 'icon:editmode_hlt',
-    'EDIT_GPENCIL': 'icon:editmode_hlt', 'EDIT_GREASE_PENCIL': 'icon:editmode_hlt',
-    'EDIT_POINTCLOUD': 'icon:editmode_hlt',
-    'POSE': 'icon:pose_hlt',
-    'SCULPT': 'icon:sculptmode_hlt', 'SCULPT_CURVES': 'icon:sculptmode_hlt',
-    'SCULPT_GREASE_PENCIL': 'icon:sculptmode_hlt',
-    'PAINT_GPENCIL': 'icon:greasepencil',
-    'PAINT_VERTEX': 'icon:vpaint_hlt', 'VERTEX_GREASE_PENCIL': 'icon:vpaint_hlt',
-    'PAINT_WEIGHT': 'icon:wpaint_hlt', 'WEIGHT_GREASE_PENCIL': 'icon:wpaint_hlt',
-    'PAINT_TEXTURE': 'icon:tpaint_hlt',
-    'PAINT_GREASE_PENCIL': 'icon:greasepencil',
+    'OBJECT': '▣',
+    'EDIT_MESH': '✎', 'EDIT_ARMATURE': '✎', 'EDIT_CURVE': '✎',
+    'EDIT_SURFACE': '✎', 'EDIT_TEXT': '✎', 'EDIT_METABALL': '✎',
+    'EDIT_LATTICE': '✎', 'EDIT_CURVES': '✎', 'EDIT_GPENCIL': '✎',
+    'POSE': '♙',
+    'SCULPT': '✒', 'SCULPT_CURVES': '✒', 'PAINT_GPENCIL': '✒',
+    'PAINT_VERTEX': '◉',
+    'PAINT_WEIGHT': '◐',
+    'PAINT_TEXTURE': '▤',
+    'PAINT_GREASE_PENCIL': '✒',
+    'EDIT_GREASE_PENCIL': '✎',
+    'VERTEX_GREASE_PENCIL': '◉',
+    'SCULPT_GREASE_PENCIL': '✒',
+    'WEIGHT_GREASE_PENCIL': '◐',
+    'EDIT_POINTCLOUD': '✎',
 }
 
 
