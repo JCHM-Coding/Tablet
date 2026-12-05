@@ -710,8 +710,9 @@ def _on_load(*_args):
         pass
     load_ui = _load_state.get("load_ui")
     _pending_load["keep_active"] = bool(
-        _load_state["active"] and
-        (load_ui is False or (load_ui is None and same_screen)))
+        _pending_load["keep_active"] or
+        (_load_state["active"] and
+         (load_ui is False or (load_ui is None and same_screen))))
 
     filepath = str(_args[0]) if _args else ""
     if filepath and filepath.replace("\\", "/").rsplit("/", 1)[-1].casefold() in {
