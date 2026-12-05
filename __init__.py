@@ -463,12 +463,20 @@ def _schedule_post_load(first=3.0):
 
 
 def _cancel_timers():
-    for fn in _timers + _module_retry_timers:
+    for fn in _timers:
         try:
             bpy.app.timers.unregister(fn)
         except (ValueError, RuntimeError):
             pass
     _timers.clear()
+
+
+def _cancel_module_retry_timers():
+    for fn in _module_retry_timers:
+        try:
+            bpy.app.timers.unregister(fn)
+        except (ValueError, RuntimeError):
+            pass
     _module_retry_timers.clear()
     _module_retry_counts.clear()
 
@@ -696,6 +704,7 @@ def unregister():
         return          # Blender is closing: touch nothing at all
 
     _cancel_timers()
+    _cancel_module_retry_timers()
 
     for lst, fn in ((bpy.app.handlers.load_post, _on_load),
                     (bpy.app.handlers.load_factory_startup_post, _on_load),
