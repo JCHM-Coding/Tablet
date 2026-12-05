@@ -226,6 +226,60 @@ class NOMAD_OT_outliner_rename(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class NOMAD_OT_outliner_select_collection(bpy.types.Operator):
+    """Select objects contained in the chosen collection."""
+    bl_idname = "nomad.outliner_select_collection"
+    bl_label = "Select Collection Objects"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    mode: bpy.props.EnumProperty(items=[
+        ('SET', "Set", "Replace the current selection"),
+        ('EXTEND', "Extend", "Add collection objects to the selection"),
+        ('SUBTRACT', "Subtract", "Remove collection objects from the selection")])
+
+    def execute(self, context):
+        coll = _target(context.scene)
+        if coll is None or coll == context.scene.collection:
+            self.report({'WARNING'}, "Select a collection first")
+            return {'CANCELLED'}
+        if context.mode != 'OBJECT':
+            self.report({'WARNING'}, "Collection selection is available in Object Mode")
+            return {'CANCELLED'}
+
+        objects = set()
+        def collect(collection):
+            objects.update(collection.objects)
+            for child in collection.children:
+                collect(child)
+        collect(coll)
+
+        if self.mode == 'SET':
+            for obj in context.selected_objects:
+                obj.select_set(False)
+        for obj in objects:
+            obj.select_set(self.mode != 'SUBTRACT')
+
+        if self.mode == 'SET':
+            active = next((obj for obj in objects
+                           if obj.name in context.view_layer.objects), None)
+            context.view_layer.objects.active = active
+        return {'FINISHED'}
+
+
+class NOMAD_MT_outliner_selection(bpy.types.Menu):
+    bl_label = "Collection Selection"
+    bl_idname = "NOMAD_MT_outliner_selection"
+
+    def draw(self, context):
+        for mode, label, icon in (
+                ('SET', "Set", 'RESTRICT_SELECT_OFF'),
+                ('EXTEND', "Extend", 'ADD'),
+                ('SUBTRACT', "Subtract", 'REMOVE')):
+            op = self.layout.operator("nomad.outliner_select_collection",
+                                      text=label, icon=icon)
+            op.mode = mode
+
+
 class NOMAD_OT_outliner_asset(bpy.types.Operator):
     """Mark / clear the active object or the chosen collection as asset."""
     bl_idname = "nomad.outliner_asset"
@@ -310,6 +364,7 @@ class NOMAD_PT_outliner(bpy.types.Panel):
 CLASSES = (NOMAD_OT_outliner_select, NOMAD_OT_outliner_toggle,
            NOMAD_OT_outliner_fold, NOMAD_OT_outliner_coll,
            NOMAD_OT_outliner_assign, NOMAD_OT_outliner_rename,
+           NOMAD_OT_outliner_select_collection, NOMAD_MT_outliner_selection,
            NOMAD_OT_outliner_asset, NOMAD_PT_outliner)
 
 

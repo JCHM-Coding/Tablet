@@ -84,8 +84,7 @@ def _head_buttons(rect):
     x1, y1, x2, y2 = rect
     out = []
     x = x2 - PAD
-    for key, glyph in (("close", "✕"), ("more", "≡"), ("remove", "-"),
-                       ("add", "+")):
+    for key, glyph in (("close", "✕"), ("more", "≡"), ("selection", "☷")):
         out.append((key, glyph, (x - 26, y2 - HEAD + 4, x, y2 - 4)))
         x -= 30
     return out
@@ -210,8 +209,9 @@ def draw(context, w, h, mx, my):
         if ry1 < bot - 0.5 or ry2 > top + 0.5:
             continue
         bg = COL_ROW
-        if row["kind"] == 'obj' and active is not None \
-                and active.name == row["name"]:
+        if (row["kind"] == 'obj' and active is not None
+                and not (sc.nomad_ol_coll and sc.nomad_ol_coll != ROOT)
+                and active.name == row["name"]):
             bg = COL_SEL
         elif row["kind"] == 'coll' and sc.nomad_ol_coll == row["name"]:
             bg = COL_SEL
@@ -270,10 +270,28 @@ def _head_action(context, key):
         visible = False
     elif key == "more":
         open_panel_deferred("NOMAD_PT_outliner")
-    elif key == "add":
-        defer_op("nomad", "outliner_coll", 'EXEC_DEFAULT', action='ADD')
-    elif key == "remove":
-        defer_op("nomad", "outliner_coll", 'EXEC_DEFAULT', action='REMOVE')
+    elif key == "selection":
+        def _open_menu():
+            try:
+                C = bpy.context
+                for win in C.window_manager.windows:
+                    for area in win.screen.areas:
+                        if area.type == 'VIEW_3D':
+                            region = next((r for r in area.regions
+                                           if r.type == 'WINDOW'), None)
+                            if region is not None:
+                                with C.temp_override(window=win, area=area,
+                                                     region=region):
+                                    bpy.ops.wm.call_menu(
+                                        name="NOMAD_MT_outliner_selection")
+                                return None
+            except (RuntimeError, AttributeError, ReferenceError) as exc:
+                print(f"Tablet Outliner selection menu: {exc}")
+            return None
+        try:
+            bpy.app.timers.register(_open_menu, first_interval=0.01)
+        except RuntimeError:
+            pass
 
 
 def press(context, w, h, mx, my):
