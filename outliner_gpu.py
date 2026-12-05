@@ -9,7 +9,7 @@ import bpy
 from . import drawing, panels, style
 from .top_bar import BAR_H
 from .outliner_panel import _collapsed, _set_collapsed, _parents, ROOT
-from .sculpt_popups import defer_op, open_panel_deferred
+from .sculpt_popups import open_panel_deferred
 
 W = 280
 ROW = 30
@@ -27,45 +27,54 @@ _scroll = 0.0
 _st = {"src": None, "hover": None, "last": (0, 0), "moved": 0.0,
        "mode": None, "mouse": (0, 0)}
 
-# Row selection for the floating Outliner. The previous clicked row is the
-# anchor; the latest clicked row is the target for Set / Extend / Range.
+# Persistent selection mode for the floating Outliner.
 _row_selection = set()
 _selection_anchor = None
-_selection_target = None
+_selection_mode = 'SET'
+_selection_menu_open = False
 
 
 def _row_key(row):
     return (row["kind"], row["name"])
 
 
-def apply_selection(context, mode):
-    """Select visible Outliner rows, including both objects and collections."""
-    global _row_selection
+def _selection_popup_rect(rect):
+    x1, y1, x2, y2 = rect
+    width, item_h = 112, 26
+    left = x2 - width - PAD
+    top = y2 - HEAD - 3
+    return (left, top - item_h * 3, left + width, top)
+
+
+def _apply_row_selection(context, key):
+    """Apply the persistent Set / Extend / Range mode to a clicked row."""
+    global _row_selection, _selection_anchor
     rows = _rows(context)
     keys = [_row_key(row) for row in rows]
-    if _selection_target not in keys:
-        return False
+    if key not in keys:
+        return
+    target = keys.index(key)
 
-    target = keys.index(_selection_target)
-    if mode == 'SET':
-        chosen = {keys[target]}
-    elif mode == 'EXTEND':
+    if _selection_mode == 'SET':
+        chosen = {key}
+        _selection_anchor = key
+    elif _selection_mode == 'EXTEND':
         chosen = set(_row_selection)
-        chosen.add(keys[target])
-    else:  # RANGE: inclusive interval in the currently visible tree
+        chosen.add(key)
+        if _selection_anchor not in keys:
+            _selection_anchor = key
+    else:  # RANGE: keep the original anchor until the mode is changed.
         anchor = (keys.index(_selection_anchor)
                   if _selection_anchor in keys else target)
         lo, hi = sorted((anchor, target))
         chosen = set(keys[lo:hi + 1])
+        if _selection_anchor not in keys:
+            _selection_anchor = key
 
     _row_selection = chosen
-
-    # Object rows map to Blender's regular object selection. Collection rows
-    # remain selected in the Tablet tree, as Blender exposes no select_set()
-    # API for collection datablocks.
     selected_objects = {
         row["obj"] for row in rows
-        if _row_key(row) in chosen and row["kind"] == 'obj'
+        if row["kind"] == 'obj' and _row_key(row) in chosen
     }
     if context.mode == 'OBJECT':
         for ob in list(context.selected_objects):
@@ -73,19 +82,16 @@ def apply_selection(context, mode):
                 ob.select_set(False)
         for ob in selected_objects:
             ob.select_set(True)
-        if selected_objects:
-            active = next((row["obj"] for row in rows
-                           if row["kind"] == 'obj'
-                           and _row_key(row) == _selection_target), None)
+        if key[0] == 'obj':
+            active = bpy.data.objects.get(key[1])
             if active is not None:
                 context.view_layer.objects.active = active
 
     collections = [row for row in rows
                    if row["kind"] == 'coll' and _row_key(row) in chosen]
     context.scene.nomad_ol_coll = (
-        collections[-1]["name"] if len(collections) == 1
-        and not collections[-1].get("root") else "")
-    return True
+        collections[0]["name"] if len(collections) == 1
+        and not collections[0].get("root") else "")
 
 
 
@@ -323,6 +329,18 @@ def draw(context, w, h, mx, my):
         drawing.text(gx + 18, gy - 7, _st["src"][1][:20], size=13,
                      color=COL_TXT)
 
+    if _selection_menu_open:
+        popup = _selection_popup_rect(rect)
+        drawing.rect(*popup, COL_BG)
+        for index, (mode, label) in enumerate((
+                ('SET', "Set"), ('EXTEND', "Extend"), ('RANGE', "Range"))):
+            py2 = popup[3] - index * 26
+            item = (popup[0] + 2, py2 - 25, popup[2] - 2, py2 - 1)
+            color = COL_DROP if mode == _selection_mode else COL_ROW
+            drawing.rect(*item, color)
+            drawing.text(item[0] + 10, item[1] + 6, label, size=13,
+                         color=COL_TXT)
+
 
 # ----------------------------------------------------------------------
 # Interaction
@@ -335,27 +353,8 @@ def _head_action(context, key):
     elif key == "more":
         open_panel_deferred("NOMAD_PT_outliner")
     elif key == "selection":
-        def _open_menu():
-            try:
-                C = bpy.context
-                for win in C.window_manager.windows:
-                    for area in win.screen.areas:
-                        if area.type == 'VIEW_3D':
-                            region = next((r for r in area.regions
-                                           if r.type == 'WINDOW'), None)
-                            if region is not None:
-                                with C.temp_override(window=win, area=area,
-                                                     region=region):
-                                    bpy.ops.wm.call_menu(
-                                        name="NOMAD_MT_outliner_selection")
-                                return None
-            except (RuntimeError, AttributeError, ReferenceError) as exc:
-                print(f"Tablet Outliner selection menu: {exc}")
-            return None
-        try:
-            bpy.app.timers.register(_open_menu, first_interval=0.01)
-        except RuntimeError:
-            pass
+        global _selection_menu_open
+        _selection_menu_open = not _selection_menu_open
 
 
 def press(context, w, h, mx, my):
@@ -366,6 +365,19 @@ def press(context, w, h, mx, my):
     rect, top, bot = _geom(context, w, h, len(rows))
     if not _in(rect, mx, my):
         return False
+
+    if _selection_menu_open:
+        popup = _selection_popup_rect(rect)
+        if _in(popup, mx, my):
+            global _selection_mode, _selection_menu_open
+            index = int((popup[3] - my) // 26)
+            modes = ('SET', 'EXTEND', 'RANGE')
+            if 0 <= index < len(modes):
+                _selection_mode = modes[index]
+            _selection_menu_open = False
+            return True
+        _selection_menu_open = False
+
     for key, glyph, r in _head_buttons(rect):
         if _in(r, mx, my):
             _head_action(context, key)
@@ -442,28 +454,8 @@ def wheel(area, region, mx, my, direction):
 
 
 def _tap(context, src):
-    global _selection_anchor, _selection_target, _row_selection
     kind, name = src
-    key = (kind, name)
-    if _selection_target is not None and _selection_target != key:
-        _selection_anchor = _selection_target
-    elif _selection_anchor is None:
-        _selection_anchor = key
-    _selection_target = key
-    _row_selection = {key}
-    sc = context.scene
-    if kind == 'obj':
-        ob = bpy.data.objects.get(name)
-        if ob is None:
-            return
-        sc.nomad_ol_coll = ""
-        if context.mode == 'OBJECT':
-            for o in context.selected_objects:
-                o.select_set(False)
-            ob.select_set(True)
-        context.view_layer.objects.active = ob
-    else:
-        sc.nomad_ol_coll = "" if sc.nomad_ol_coll == name else name
+    _apply_row_selection(context, (kind, name))
 
 
 def _drop(context, src, dst):

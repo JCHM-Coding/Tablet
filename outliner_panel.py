@@ -226,41 +226,6 @@ class NOMAD_OT_outliner_rename(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class NOMAD_OT_outliner_select_collection(bpy.types.Operator):
-    """Apply selection to rows in the floating Tablet Outliner."""
-    bl_idname = "nomad.outliner_select_collection"
-    bl_label = "Outliner Selection"
-    bl_options = {'INTERNAL'}
-
-    mode: bpy.props.EnumProperty(items=[
-        ('SET', "Set", "Select the current Outliner row"),
-        ('EXTEND', "Extend", "Add the current row to the selection"),
-        ('RANGE', "Range", "Select every row between the previous and current row")])
-
-    def execute(self, context):
-        from . import outliner_gpu
-        if not outliner_gpu.apply_selection(context, self.mode):
-            self.report({'WARNING'}, "Select an Outliner row first")
-            return {'CANCELLED'}
-        return {'FINISHED'}
-
-
-
-
-class NOMAD_MT_outliner_selection(bpy.types.Menu):
-    bl_label = "Collection Selection"
-    bl_idname = "NOMAD_MT_outliner_selection"
-
-    def draw(self, context):
-        for mode, label, icon in (
-                ('SET', "Set", 'RESTRICT_SELECT_OFF'),
-                ('EXTEND', "Extend", 'ADD'),
-                ('RANGE', "Range", 'SELECT_EXTEND')):
-            op = self.layout.operator("nomad.outliner_select_collection",
-                                      text=label, icon=icon)
-            op.mode = mode
-
-
 class NOMAD_OT_outliner_asset(bpy.types.Operator):
     """Mark / clear the active object or the chosen collection as asset."""
     bl_idname = "nomad.outliner_asset"
@@ -345,7 +310,6 @@ class NOMAD_PT_outliner(bpy.types.Panel):
 CLASSES = (NOMAD_OT_outliner_select, NOMAD_OT_outliner_toggle,
            NOMAD_OT_outliner_fold, NOMAD_OT_outliner_coll,
            NOMAD_OT_outliner_assign, NOMAD_OT_outliner_rename,
-           NOMAD_OT_outliner_select_collection, NOMAD_MT_outliner_selection,
            NOMAD_OT_outliner_asset, NOMAD_PT_outliner)
 
 
