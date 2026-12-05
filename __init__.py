@@ -690,6 +690,11 @@ def _on_load_pre(*_args):
     _load_state["active"] = active
     _load_state["screen"] = screen_ptr
     _load_state["load_ui"] = load_ui
+    # Latch the pre-load intent separately: File > New can trigger more than
+    # one load handler, and the factory-startup callback may run after another
+    # callback has already reset the transient load state.
+    _pending_load["keep_active"] = (
+        _pending_load["keep_active"] or active)
 
 
 @persistent
@@ -732,7 +737,8 @@ def _on_load(*_args):
 def _on_factory_startup(*_args):
     """File > New may load Blender's factory startup workspace set."""
     _pending_load["new_file"] = True
-    _pending_load["keep_active"] = _load_state["active"]
+    _pending_load["keep_active"] = (
+        _pending_load["keep_active"] or _load_state["active"])
     modal.running = False
     modal._want_exit = False
     _cancel_timers()
