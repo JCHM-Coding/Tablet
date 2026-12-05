@@ -227,51 +227,24 @@ class NOMAD_OT_outliner_rename(bpy.types.Operator):
 
 
 class NOMAD_OT_outliner_select_collection(bpy.types.Operator):
-    """Use Blender's native Outliner selection behavior."""
+    """Apply selection to rows in the floating Tablet Outliner."""
     bl_idname = "nomad.outliner_select_collection"
     bl_label = "Outliner Selection"
     bl_options = {'INTERNAL'}
 
     mode: bpy.props.EnumProperty(items=[
-        ('SET', "Set", "Select the active Outliner item"),
-        ('EXTEND', "Extend", "Extend the Outliner selection"),
-        ('RANGE', "Range", "Select a range in the Outliner")])
+        ('SET', "Set", "Select the current Outliner row"),
+        ('EXTEND', "Extend", "Add the current row to the selection"),
+        ('RANGE', "Range", "Select every row between the previous and current row")])
 
     def execute(self, context):
-        # item_activate is an Outliner operator, so it must run with a real
-        # OUTLINER area/region rather than the VIEW_3D area hosting Tablet.
-        window = context.window
-        if window is None:
-            self.report({'WARNING'}, "No active window")
-            return {'CANCELLED'}
-
-        outliner = next((area for area in window.screen.areas
-                         if area.type == 'OUTLINER'), None)
-        if outliner is None:
-            self.report({'WARNING'}, "No Outliner editor is available")
-            return {'CANCELLED'}
-
-        region = next((region for region in outliner.regions
-                       if region.type == 'WINDOW'), None)
-        if region is None:
-            self.report({'WARNING'}, "The Outliner has no window region")
-            return {'CANCELLED'}
-
-        try:
-            with context.temp_override(window=window, area=outliner,
-                                       region=region):
-                if self.mode == 'SET':
-                    bpy.ops.outliner.item_activate(deselect_all=True)
-                elif self.mode == 'EXTEND':
-                    bpy.ops.outliner.item_activate(
-                        extend=True, deselect_all=True)
-                else:  # RANGE
-                    bpy.ops.outliner.item_activate(
-                        extend_range=True, deselect_all=True)
-        except RuntimeError as exc:
-            self.report({'WARNING'}, f"Outliner selection failed: {exc}")
+        from . import outliner_gpu
+        if not outliner_gpu.apply_selection(context, self.mode):
+            self.report({'WARNING'}, "Select an Outliner row first")
             return {'CANCELLED'}
         return {'FINISHED'}
+
+
 
 
 class NOMAD_MT_outliner_selection(bpy.types.Menu):

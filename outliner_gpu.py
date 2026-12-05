@@ -27,6 +27,68 @@ _scroll = 0.0
 _st = {"src": None, "hover": None, "last": (0, 0), "moved": 0.0,
        "mode": None, "mouse": (0, 0)}
 
+# Row selection for the floating Outliner. The previous clicked row is the
+# anchor; the latest clicked row is the target for Set / Extend / Range.
+_row_selection = set()
+_selection_anchor = None
+_selection_target = None
+
+
+def _row_key(row):
+    return (row["kind"], row["name"])
+
+
+def apply_selection(context, mode):
+    """Select visible Outliner rows, including both objects and collections."""
+    global _row_selection
+    rows = _rows(context)
+    keys = [_row_key(row) for row in rows]
+    if _selection_target not in keys:
+        return False
+
+    target = keys.index(_selection_target)
+    if mode == 'SET':
+        chosen = {keys[target]}
+    elif mode == 'EXTEND':
+        chosen = set(_row_selection)
+        chosen.add(keys[target])
+    else:  # RANGE: inclusive interval in the currently visible tree
+        anchor = (keys.index(_selection_anchor)
+                  if _selection_anchor in keys else target)
+        lo, hi = sorted((anchor, target))
+        chosen = set(keys[lo:hi + 1])
+
+    _row_selection = chosen
+
+    # Object rows map to Blender's regular object selection. Collection rows
+    # remain selected in the Tablet tree, as Blender exposes no select_set()
+    # API for collection datablocks.
+    selected_objects = {
+        row["obj"] for row in rows
+        if _row_key(row) in chosen and row["kind"] == 'obj'
+    }
+    if context.mode == 'OBJECT':
+        for ob in list(context.selected_objects):
+            if ob not in selected_objects:
+                ob.select_set(False)
+        for ob in selected_objects:
+            ob.select_set(True)
+        if selected_objects:
+            active = next((row["obj"] for row in rows
+                           if row["kind"] == 'obj'
+                           and _row_key(row) == _selection_target), None)
+            if active is not None:
+                context.view_layer.objects.active = active
+
+    collections = [row for row in rows
+                   if row["kind"] == 'coll' and _row_key(row) in chosen]
+    context.scene.nomad_ol_coll = (
+        collections[-1]["name"] if len(collections) == 1
+        and not collections[-1].get("root") else "")
+    return True
+
+
+
 COL_BG = (0.06, 0.06, 0.07, 0.96)
 COL_ROW = (0.13, 0.13, 0.15, 1.0)
 COL_SEL = (0.22, 0.48, 0.85, 0.55)
@@ -209,9 +271,11 @@ def draw(context, w, h, mx, my):
         if ry1 < bot - 0.5 or ry2 > top + 0.5:
             continue
         bg = COL_ROW
-        if (row["kind"] == 'obj' and active is not None
-                and not (sc.nomad_ol_coll and sc.nomad_ol_coll != ROOT)
-                and active.name == row["name"]):
+        if _row_key(row) in _row_selection:
+            bg = COL_SEL
+        elif (row["kind"] == 'obj' and active is not None
+              and not (sc.nomad_ol_coll and sc.nomad_ol_coll != ROOT)
+              and active.name == row["name"]):
             bg = COL_SEL
         elif row["kind"] == 'coll' and sc.nomad_ol_coll == row["name"]:
             bg = COL_SEL
@@ -378,7 +442,15 @@ def wheel(area, region, mx, my, direction):
 
 
 def _tap(context, src):
+    global _selection_anchor, _selection_target, _row_selection
     kind, name = src
+    key = (kind, name)
+    if _selection_target is not None and _selection_target != key:
+        _selection_anchor = _selection_target
+    elif _selection_anchor is None:
+        _selection_anchor = key
+    _selection_target = key
+    _row_selection = {key}
     sc = context.scene
     if kind == 'obj':
         ob = bpy.data.objects.get(name)
