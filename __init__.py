@@ -365,7 +365,7 @@ _registered = False
 _module_retry_counts = {}
 _module_retry_timers = []
 # State captured before Blender replaces the current .blend data/UI.
-_load_state = {"active": False, "screen": None}
+_load_state = {"active": False, "screen": None, "load_ui": None}
 _pending_load = {"keep_active": False, "new_file": False}
 
 
@@ -531,6 +531,7 @@ def _post_load():
     _pending_load["new_file"] = False
     _load_state["active"] = False
     _load_state["screen"] = None
+    _load_state["load_ui"] = None
 
     modal.running = False
     modal._want_exit = False
@@ -549,7 +550,12 @@ def _post_load():
     if is_new_file:
         _remove_new_file_workspaces()
 
-    if keep_active or _autostart_wanted():
+    if keep_active:
+        # A manually active Tablet session must resume immediately after a
+        # file operation. The splash-click gate is only for Blender startup.
+        _gate["click"] = False
+        _start_modal()
+    elif _autostart_wanted():
         if _gate["click"]:
             _wait_for_click()
         else:
@@ -662,8 +668,28 @@ def _on_load_pre(*_args):
             screen_ptr = window.screen.as_pointer()
     except (AttributeError, ReferenceError, RuntimeError):
         pass
+    # Read the Open File operator's Load UI option before Blender tears
+    # down the operator context. This is more reliable than comparing screen
+    # pointers, which can change when Tablet owns a maximized/fullscreen area.
+    load_ui = None
+    try:
+        active_operator = bpy.context.active_operator
+        if active_operator and active_operator.bl_idname == "WM_OT_open_mainfile":
+            load_ui = bool(active_operator.load_ui)
+    except (AttributeError, ReferenceError, RuntimeError):
+        pass
+    if load_ui is None:
+        try:
+            for operator in reversed(list(bpy.context.window_manager.operators)):
+                if operator.bl_idname == "WM_OT_open_mainfile":
+                    load_ui = bool(operator.load_ui)
+                    break
+        except (AttributeError, ReferenceError, RuntimeError, TypeError):
+            pass
+
     _load_state["active"] = active
     _load_state["screen"] = screen_ptr
+    _load_state["load_ui"] = load_ui
 
 
 @persistent
@@ -682,8 +708,10 @@ def _on_load(*_args):
             window.screen.as_pointer() == _load_state["screen"])
     except (AttributeError, ReferenceError, RuntimeError):
         pass
+    load_ui = _load_state.get("load_ui")
     _pending_load["keep_active"] = bool(
-        _load_state["active"] and same_screen)
+        _load_state["active"] and
+        (load_ui is False or (load_ui is None and same_screen)))
 
     filepath = str(_args[0]) if _args else ""
     if filepath and filepath.replace("\\", "/").rsplit("/", 1)[-1].casefold() in {
