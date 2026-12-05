@@ -175,6 +175,7 @@ def plain(x1, y1, x2, y2, color):
 ICON_FALLBACKS = {
     "filebrowser": "☰", "outliner": "≣", "modifier": "⊞",
     "constraint": "⛓", "render_still": "▶", "view3d": "◫",
+    "restrict_render_off": "◉", "restrict_view_on": "▣",
     "asset_manager": "❏", "pose_hlt": "♙", "material": "◈",
     "tool_settings": "⚒", "add": "✚", "object_data": "❒",
     "preferences": "⋯", "uv": "▥", "armature_data": "⊟",
