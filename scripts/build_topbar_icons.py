@@ -49,13 +49,24 @@ def main():
                 raise RuntimeError(
                     f"{target.name}: expected RGBA output, got {rendered.mode}"
                 )
-            alpha_min, alpha_max = rendered.getchannel("A").getextrema()
-            if alpha_min != 0 or alpha_max == 0:
+            alpha = rendered.getchannel("A")
+            alpha_min, alpha_max = alpha.getextrema()
+            corners = (
+                alpha.getpixel((0, 0)),
+                alpha.getpixel((SIZE - 1, 0)),
+                alpha.getpixel((0, SIZE - 1)),
+                alpha.getpixel((SIZE - 1, SIZE - 1)),
+            )
+            if alpha_min != 0 or alpha_max == 0 or any(corners):
                 raise RuntimeError(
-                    f"{target.name}: expected transparent pixels and visible "
-                    f"icon pixels, got alpha range {(alpha_min, alpha_max)}"
+                    f"{target.name}: invalid transparent icon texture; "
+                    f"alpha range={(alpha_min, alpha_max)}, corners={corners}"
                 )
-        print(f"Rendered transparent {target.relative_to(ROOT)}")
+            transparent_pixels = sum(value == 0 for value in alpha.getdata())
+        print(
+            f"Rendered {target.relative_to(ROOT)}: "
+            f"{transparent_pixels}/{SIZE * SIZE} transparent pixels"
+        )
 
 
 if __name__ == "__main__":
