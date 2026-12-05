@@ -112,12 +112,11 @@ def _load_ui_icon(name):
         alpha_min = min(alpha_values) if alpha_values else 0.0
         alpha_max = max(alpha_values) if alpha_values else 0.0
         transparent_count = sum(value < 0.001 for value in alpha_values)
-        if alpha_min > 0.001 or alpha_max < 0.999:
-            print(
-                f"Tablet UI icon {name!r}: loaded alpha range "
-                f"{alpha_min:.3f}-{alpha_max:.3f}, "
-                f"{transparent_count}/{len(alpha_values)} transparent"
-            )
+        print(
+            f"Tablet UI icon {name!r}: loaded alpha range "
+            f"{alpha_min:.3f}-{alpha_max:.3f}, "
+            f"{transparent_count}/{len(alpha_values)} transparent"
+        )
 
         texture = gpu.texture.from_image(image)
         if _ui_icon_shader is None:
