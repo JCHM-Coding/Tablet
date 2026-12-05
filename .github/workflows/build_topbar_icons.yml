@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install SVG renderer
-        run: python -m pip install cairosvg
+        run: python -m pip install cairosvg pillow
       - name: Validate Python syntax
         run: |
           python - <<'PY'
