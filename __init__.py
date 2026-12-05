@@ -529,6 +529,8 @@ def _post_load():
     is_new_file = _pending_load["new_file"]
     _pending_load["keep_active"] = False
     _pending_load["new_file"] = False
+    _load_state["active"] = False
+    _load_state["screen"] = None
 
     modal.running = False
     modal._want_exit = False
@@ -687,9 +689,6 @@ def _on_load(*_args):
         _pending_load["new_file"] = True
         _pending_load["keep_active"] = _load_state["active"]
 
-    _load_state["active"] = False
-    _load_state["screen"] = None
-
     if _gate["click"]:
         _schedule_post_load(first=1.5)
         return
@@ -703,8 +702,6 @@ def _on_factory_startup(*_args):
     """File > New may load Blender's factory startup workspace set."""
     _pending_load["new_file"] = True
     _pending_load["keep_active"] = _load_state["active"]
-    _load_state["active"] = False
-    _load_state["screen"] = None
     modal.running = False
     modal._want_exit = False
     _cancel_timers()
