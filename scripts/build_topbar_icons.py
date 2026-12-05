@@ -14,6 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "icons_svg"
 DEST = ROOT / "assets" / "topbar_icons"
 SIZE = 64
+# Only these seven textures were reported with an opaque black matte.
+MATTE_ICONS = {
+    "tool_settings", "add", "object_data", "material",
+    "pose_hlt", "armature_data", "bone_data",
+}
 
 
 def render_source(svg):
@@ -94,7 +99,8 @@ def main():
             output_height=SIZE,
             background_color=None,
         )
-        normalize_white_icon(target)
+        if svg.stem in MATTE_ICONS:
+            normalize_white_icon(target)
         validate_icon(target)
 
 
