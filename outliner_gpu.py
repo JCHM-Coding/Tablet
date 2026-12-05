@@ -60,9 +60,14 @@ def _apply_row_selection(context, key):
         _selection_anchor = key
     elif _selection_mode == 'EXTEND':
         chosen = set(_row_selection)
-        chosen.add(key)
-        if _selection_anchor not in keys:
-            _selection_anchor = key
+        if key in chosen:
+            # Clicking an already selected row toggles it off. Do not make it
+            # the active object again.
+            chosen.remove(key)
+        else:
+            chosen.add(key)
+            if _selection_anchor not in keys:
+                _selection_anchor = key
     else:  # RANGE: keep the original anchor until the mode is changed.
         anchor = (keys.index(_selection_anchor)
                   if _selection_anchor in keys else target)
@@ -77,15 +82,23 @@ def _apply_row_selection(context, key):
         if row["kind"] == 'obj' and _row_key(row) in chosen
     }
     if context.mode == 'OBJECT':
+        was_selected = key in _row_selection and _selection_mode == 'EXTEND'
+        # Selection is mirrored to Blender; the clicked object only becomes
+        # active when it was newly added, never when Extend removes it.
         for ob in list(context.selected_objects):
             if ob not in selected_objects:
                 ob.select_set(False)
         for ob in selected_objects:
             ob.select_set(True)
+
         if key[0] == 'obj':
-            active = bpy.data.objects.get(key[1])
-            if active is not None:
-                context.view_layer.objects.active = active
+            clicked = bpy.data.objects.get(key[1])
+            if clicked is not None and clicked in selected_objects:
+                if _selection_mode != 'EXTEND' or not was_selected:
+                    context.view_layer.objects.active = clicked
+            elif clicked is not None and context.view_layer.objects.active == clicked:
+                remaining = next(iter(selected_objects), None)
+                context.view_layer.objects.active = remaining
 
     collections = [row for row in rows
                    if row["kind"] == 'coll' and _row_key(row) in chosen]
