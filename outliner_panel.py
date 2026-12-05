@@ -227,42 +227,50 @@ class NOMAD_OT_outliner_rename(bpy.types.Operator):
 
 
 class NOMAD_OT_outliner_select_collection(bpy.types.Operator):
-    """Select objects contained in the chosen collection."""
+    """Use Blender's native Outliner selection behavior."""
     bl_idname = "nomad.outliner_select_collection"
-    bl_label = "Select Collection Objects"
-    bl_options = {'REGISTER', 'UNDO'}
+    bl_label = "Outliner Selection"
+    bl_options = {'INTERNAL'}
 
     mode: bpy.props.EnumProperty(items=[
-        ('SET', "Set", "Replace the current selection"),
-        ('EXTEND', "Extend", "Add collection objects to the selection"),
-        ('SUBTRACT', "Subtract", "Remove collection objects from the selection")])
+        ('SET', "Set", "Select the active Outliner item"),
+        ('EXTEND', "Extend", "Extend the Outliner selection"),
+        ('RANGE', "Range", "Select a range in the Outliner")])
 
     def execute(self, context):
-        coll = _target(context.scene)
-        if coll is None or coll == context.scene.collection:
-            self.report({'WARNING'}, "Select a collection first")
+        # item_activate is an Outliner operator, so it must run with a real
+        # OUTLINER area/region rather than the VIEW_3D area hosting Tablet.
+        window = context.window
+        if window is None:
+            self.report({'WARNING'}, "No active window")
             return {'CANCELLED'}
-        if context.mode != 'OBJECT':
-            self.report({'WARNING'}, "Collection selection is available in Object Mode")
+
+        outliner = next((area for area in window.screen.areas
+                         if area.type == 'OUTLINER'), None)
+        if outliner is None:
+            self.report({'WARNING'}, "No Outliner editor is available")
             return {'CANCELLED'}
 
-        objects = set()
-        def collect(collection):
-            objects.update(collection.objects)
-            for child in collection.children:
-                collect(child)
-        collect(coll)
+        region = next((region for region in outliner.regions
+                       if region.type == 'WINDOW'), None)
+        if region is None:
+            self.report({'WARNING'}, "The Outliner has no window region")
+            return {'CANCELLED'}
 
-        if self.mode == 'SET':
-            for obj in context.selected_objects:
-                obj.select_set(False)
-        for obj in objects:
-            obj.select_set(self.mode != 'SUBTRACT')
-
-        if self.mode == 'SET':
-            active = next((obj for obj in objects
-                           if obj.name in context.view_layer.objects), None)
-            context.view_layer.objects.active = active
+        try:
+            with context.temp_override(window=window, area=outliner,
+                                       region=region):
+                if self.mode == 'SET':
+                    bpy.ops.outliner.item_activate(deselect_all=True)
+                elif self.mode == 'EXTEND':
+                    bpy.ops.outliner.item_activate(
+                        extend=True, deselect_all=True)
+                else:  # RANGE
+                    bpy.ops.outliner.item_activate(
+                        extend_range=True, deselect_all=True)
+        except RuntimeError as exc:
+            self.report({'WARNING'}, f"Outliner selection failed: {exc}")
+            return {'CANCELLED'}
         return {'FINISHED'}
 
 
@@ -274,7 +282,7 @@ class NOMAD_MT_outliner_selection(bpy.types.Menu):
         for mode, label, icon in (
                 ('SET', "Set", 'RESTRICT_SELECT_OFF'),
                 ('EXTEND', "Extend", 'ADD'),
-                ('SUBTRACT', "Subtract", 'REMOVE')):
+                ('RANGE', "Range", 'SELECT_EXTEND')):
             op = self.layout.operator("nomad.outliner_select_collection",
                                       text=label, icon=icon)
             op.mode = mode
