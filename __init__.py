@@ -658,24 +658,31 @@ def register():
     if _registered:
         return
 
-    bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
-    bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
-        default=False)
-    bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
-        name="Color Picker", default=True)
-    bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
-        name="Navigate Gizmo", default=True)
-    bpy.types.Scene.nomad_fav_bar = bpy.props.BoolProperty(
-        name="Favorites Bar", default=False)
-    bpy.types.Scene.nomad_undo_pos = bpy.props.EnumProperty(
-        name="Undo / Redo Position", default='CENTER',
-        description="Where the Undo / Redo pill sits at the bottom",
-        items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
-               ('RIGHT', "Right", "")])
-    bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
-        name="Navigate Gizmo Position", default='TOP_RIGHT',
-        description="Top corner of the viewport for the navigation gizmo",
-        items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
+    if not hasattr(bpy.types.Scene, "nomad_ui_active"):
+        bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
+    if not hasattr(bpy.types.Scene, "nomad_scrub_visible"):
+        bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
+            default=False)
+    if not hasattr(bpy.types.Scene, "nomad_color_overlay"):
+        bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
+            name="Color Picker", default=True)
+    if not hasattr(bpy.types.Scene, "nomad_nav_gizmo"):
+        bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
+            name="Navigate Gizmo", default=True)
+    if not hasattr(bpy.types.Scene, "nomad_fav_bar"):
+        bpy.types.Scene.nomad_fav_bar = bpy.props.BoolProperty(
+            name="Favorites Bar", default=False)
+    if not hasattr(bpy.types.Scene, "nomad_undo_pos"):
+        bpy.types.Scene.nomad_undo_pos = bpy.props.EnumProperty(
+            name="Undo / Redo Position", default='CENTER',
+            description="Where the Undo / Redo pill sits at the bottom",
+            items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
+                   ('RIGHT', "Right", "")])
+    if not hasattr(bpy.types.Scene, "nomad_nav_gizmo_corner"):
+        bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
+            name="Navigate Gizmo Position", default='TOP_RIGHT',
+            description="Top corner of the viewport for the navigation gizmo",
+            items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
     for cls in CLASSES + (NOMAD_OT_wait_splash,):
         _register_class_once(cls)
 
