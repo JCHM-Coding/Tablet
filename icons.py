@@ -104,6 +104,21 @@ def _load_ui_icon(name):
     try:
         image = bpy.data.images.load(str(path), check_existing=False)
         image.alpha_mode = 'STRAIGHT'
+
+        # Inspect the alpha channel as Blender loaded it. This is deliberately
+        # done once per icon, not per draw, to catch image-loader differences.
+        pixels = image.pixels
+        alpha_values = pixels[3::4]
+        alpha_min = min(alpha_values) if alpha_values else 0.0
+        alpha_max = max(alpha_values) if alpha_values else 0.0
+        transparent_count = sum(value < 0.001 for value in alpha_values)
+        if alpha_min > 0.001 or alpha_max < 0.999:
+            print(
+                f"Tablet UI icon {name!r}: loaded alpha range "
+                f"{alpha_min:.3f}-{alpha_max:.3f}, "
+                f"{transparent_count}/{len(alpha_values)} transparent"
+            )
+
         texture = gpu.texture.from_image(image)
         if _ui_icon_shader is None:
             _ui_icon_shader = gpu.shader.from_builtin(
@@ -148,6 +163,10 @@ def _draw_ui_icon(name, cx, cy, size):
     if entry is None:
         return False
     _image, texture, shader, batch = entry
+    # Other overlay drawing code can alter GPU state between icons.
+    # Reassert alpha blending immediately before sampling the PNG texture.
+    gpu.state.blend_set('ALPHA')
+    gpu.state.depth_test_set('NONE')
     shader.bind()
     shader.uniform_sampler("image", texture)
     gpu.matrix.push()
