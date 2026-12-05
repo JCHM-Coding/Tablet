@@ -72,8 +72,8 @@ _state = {"dir": None, "shader": None}
 # Blender UI icon SVGs are rasterized into PNG assets by
 # scripts/build_topbar_icons.py. The source SVGs are from Blender 5.3.
 UI_ICON_FILES = {
-    "filebrowser", "outliner", "modifier", "constraint", "render_still",
-    "view3d", "material", "tool_settings", "add", "object_data",
+    "filebrowser", "outliner", "modifier", "constraint",
+    "restrict_render_off", "restrict_view_on", "material", "tool_settings", "add", "object_data",
     "armature_data", "bone_data", "object_datamode", "editmode_hlt",
     "sculptmode_hlt", "pose_hlt", "vpaint_hlt", "wpaint_hlt",
     "tpaint_hlt",
@@ -107,7 +107,7 @@ def _load_ui_icon(name):
         texture = gpu.texture.from_image(image)
         if _ui_icon_shader is None:
             _ui_icon_shader = gpu.shader.from_builtin(
-                'IMAGE_SCENE_LINEAR_TO_REC709_SRGB')
+                'IMAGE')
         shader = _ui_icon_shader
         batch = batch_for_shader(shader, 'TRI_STRIP', {
             "pos": ((0, 0), (1, 0), (0, 1), (1, 1)),
