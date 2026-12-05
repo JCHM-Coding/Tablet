@@ -71,30 +71,82 @@ class NOMAD_MT_modes(bpy.types.Menu):
     bl_idname = "NOMAD_MT_modes"
     bl_label = "Mode"
 
-    FALLBACK = {
-        'MESH': [('OBJECT', "Object Mode"), ('EDIT', "Edit Mode"),
-                 ('SCULPT', "Sculpt Mode"),
-                 ('VERTEX_PAINT', "Vertex Paint"),
-                 ('WEIGHT_PAINT', "Weight Paint"),
-                 ('TEXTURE_PAINT', "Texture Paint")],
-        'ARMATURE': [('OBJECT', "Object Mode"), ('EDIT', "Edit Mode"),
-                     ('POSE', "Pose Mode")],
+    # Use Blender's own mode icons rather than the generic mode_set icon.
+    MODES = {
+        'MESH': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+            ('SCULPT', "Sculpt Mode", 'SCULPTMODE_HLT'),
+            ('VERTEX_PAINT', "Vertex Paint", 'VPAINT_HLT'),
+            ('WEIGHT_PAINT', "Weight Paint", 'WPAINT_HLT'),
+            ('TEXTURE_PAINT', "Texture Paint", 'TPAINT_HLT'),
+        ],
+        'ARMATURE': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+            ('POSE', "Pose Mode", 'POSE_HLT'),
+        ],
+        'CURVE': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'SURFACE': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'FONT': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'META': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'LATTICE': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'CURVES': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('SCULPT', "Sculpt Mode", 'SCULPTMODE_HLT'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'POINTCLOUD': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
+        'GREASEPENCIL': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT_GREASE_PENCIL', "Edit Mode", 'EDITMODE_HLT'),
+            ('SCULPT_GREASE_PENCIL', "Sculpt Mode", 'SCULPTMODE_HLT'),
+            ('PAINT_GREASE_PENCIL', "Draw Mode", 'GREASEPENCIL'),
+            ('VERTEX_GREASE_PENCIL', "Vertex Paint", 'VPAINT_HLT'),
+            ('WEIGHT_GREASE_PENCIL', "Weight Paint", 'WPAINT_HLT'),
+        ],
+        'GPENCIL': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT_GPENCIL', "Edit Mode", 'EDITMODE_HLT'),
+            ('SCULPT_GPENCIL', "Sculpt Mode", 'SCULPTMODE_HLT'),
+            ('PAINT_GPENCIL', "Draw Mode", 'GREASEPENCIL'),
+            ('VERTEX_GPENCIL', "Vertex Paint", 'VPAINT_HLT'),
+            ('WEIGHT_GPENCIL', "Weight Paint", 'WPAINT_HLT'),
+        ],
     }
 
     def draw(self, context):
-        l = self.layout
+        layout = self.layout
         obj = context.active_object
         if obj is None:
-            l.label(text="No active object")
+            layout.label(text="No active object")
             return
-        try:
-            # Blender filters this list by the active object's type
-            l.operator_enum("object.mode_set", "mode")
-        except (TypeError, RuntimeError, KeyError):
-            modes = self.FALLBACK.get(
-                obj.type, [('OBJECT', "Object Mode"), ('EDIT', "Edit Mode")])
-            for mode, label in modes:
-                l.operator("object.mode_set", text=label).mode = mode
+
+        modes = self.MODES.get(obj.type)
+        if modes is None:
+            modes = [('OBJECT', "Object Mode", 'OBJECT_DATAMODE')]
+
+        for mode, label, icon in modes:
+            op = layout.operator("object.mode_set", text=label, icon=icon)
+            op.mode = mode
 
 
 class NOMAD_PT_panel(bpy.types.Panel):
@@ -760,6 +812,11 @@ def unregister():
 
     try:
         drawing.free_offscreens()
+    except Exception:
+        pass
+    try:
+        from . import icons
+        icons.free_ui_icons()
     except Exception:
         pass
     for cls in reversed(CLASSES + (NOMAD_OT_wait_splash,)):

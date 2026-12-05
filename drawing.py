@@ -172,6 +172,21 @@ def plain(x1, y1, x2, y2, color):
         _fill(x1, y1, x2, y2, color)
 
 
+ICON_FALLBACKS = {
+    "filebrowser": "☰", "outliner": "≣", "modifier": "⊞",
+    "constraint": "⛓", "render_still": "▶", "view3d": "◫",
+    "restrict_render_off": "◉", "restrict_view_on": "▣",
+    "asset_manager": "❏", "pose_hlt": "♙", "material": "◈",
+    "tool_settings": "⚒", "add": "✚", "object_data": "❒",
+    "preferences": "⋯", "uv": "▥", "armature_data": "⊟",
+    "bone_data": "⊢", "greasepencil": "⧈", "texture": "▩",
+    "group_vcol": "▦", "group_vertex": "⌗", "renderlayers": "▤",
+    "brush_data": "▣", "cancel": "✕", "object_datamode": "▣",
+    "editmode_hlt": "✎", "sculptmode_hlt": "✒", "vpaint_hlt": "◉",
+    "wpaint_hlt": "◐", "tpaint_hlt": "▤",
+}
+
+
 def glyph(cx, cy, s, size=18, color=(1, 1, 1, 1)):
     """Símbolo (o icono real de Blender) centrado en (cx, cy)."""
     if s.startswith("icon:"):                 # dynamic group icon
@@ -181,7 +196,7 @@ def glyph(cx, cy, s, size=18, color=(1, 1, 1, 1)):
                 return
         except Exception:
             pass
-        s = "●"
+        s = ICON_FALLBACKS.get(s[5:], "●")
     if len(s) == 1:
         try:
             from . import icons
