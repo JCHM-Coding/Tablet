@@ -647,7 +647,9 @@ def _register_class_once(cls):
 @persistent
 def _on_load_pre(*_args):
     """Remember Tablet and the current screen before Blender loads a file."""
-    active = bool(modal.running)
+    # Keep the explicit activation intent even if Blender has already
+    # cancelled the modal operator while preparing to load the next file.
+    active = bool(_load_state["active"] or modal.running)
     try:
         active = active or any(
             getattr(sc, "nomad_ui_active", False) for sc in bpy.data.scenes)
