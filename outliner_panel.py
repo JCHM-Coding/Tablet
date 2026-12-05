@@ -172,6 +172,60 @@ class NOMAD_OT_outliner_assign(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class NOMAD_OT_outliner_rename(bpy.types.Operator):
+    """Rename the selected object or collection in the Tablet Outliner."""
+    bl_idname = "nomad.outliner_rename"
+    bl_label = "Rename"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    target_type: bpy.props.EnumProperty(
+        items=[('OBJECT', "Object", ""), ('COLLECTION', "Collection", "")])
+    target_name: bpy.props.StringProperty()
+    new_name: bpy.props.StringProperty(name="Name")
+
+    def invoke(self, context, event):
+        coll = _target(context.scene)
+        if coll is not None and coll != context.scene.collection:
+            self.target_type = 'COLLECTION'
+            self.target_name = coll.name
+            self.new_name = coll.name
+        elif context.active_object is not None:
+            self.target_type = 'OBJECT'
+            self.target_name = context.active_object.name
+            self.new_name = context.active_object.name
+        else:
+            self.report({'WARNING'}, "Select an object or collection first")
+            return {'CANCELLED'}
+        return context.window_manager.invoke_props_dialog(self, width=320)
+
+    def draw(self, context):
+        self.layout.prop(self, "new_name", text="Name")
+
+    def execute(self, context):
+        if not self.new_name.strip():
+            self.report({'WARNING'}, "Name cannot be empty")
+            return {'CANCELLED'}
+
+        if self.target_type == 'COLLECTION':
+            target = bpy.data.collections.get(self.target_name)
+        else:
+            target = bpy.data.objects.get(self.target_name)
+
+        if target is None:
+            self.report({'WARNING'}, "The selected item no longer exists")
+            return {'CANCELLED'}
+
+        try:
+            target.name = self.new_name.strip()
+        except (RuntimeError, TypeError) as exc:
+            self.report({'WARNING'}, f"Cannot rename item: {exc}")
+            return {'CANCELLED'}
+
+        if self.target_type == 'COLLECTION':
+            context.scene.nomad_ol_coll = target.name
+        return {'FINISHED'}
+
+
 class NOMAD_OT_outliner_asset(bpy.types.Operator):
     """Mark / clear the active object or the chosen collection as asset."""
     bl_idname = "nomad.outliner_asset"
@@ -242,6 +296,9 @@ class NOMAD_PT_outliner(bpy.types.Panel):
         what = 'COLLECTION' if use_coll else 'OBJECT'
         col = l.column()
         col.scale_y = 1.4
+        if name:
+            col.operator("nomad.outliner_rename", text="Rename",
+                         icon='GREASEPENCIL')
         op = col.operator("nomad.outliner_asset", text="Mark Asset",
                           icon='ASSET_MANAGER')
         op.action, op.what = 'MARK', what
@@ -252,8 +309,8 @@ class NOMAD_PT_outliner(bpy.types.Panel):
 
 CLASSES = (NOMAD_OT_outliner_select, NOMAD_OT_outliner_toggle,
            NOMAD_OT_outliner_fold, NOMAD_OT_outliner_coll,
-           NOMAD_OT_outliner_assign, NOMAD_OT_outliner_asset,
-           NOMAD_PT_outliner)
+           NOMAD_OT_outliner_assign, NOMAD_OT_outliner_rename,
+           NOMAD_OT_outliner_asset, NOMAD_PT_outliner)
 
 
 def register():

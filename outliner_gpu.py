@@ -9,7 +9,7 @@ import bpy
 from . import drawing, panels, style
 from .top_bar import BAR_H
 from .outliner_panel import _collapsed, _set_collapsed, _parents, ROOT
-from .sculpt_popups import defer_op, open_panel_deferred
+from .sculpt_popups import open_panel_deferred
 
 W = 280
 ROW = 30
@@ -26,6 +26,88 @@ _obj_fold = set()
 _scroll = 0.0
 _st = {"src": None, "hover": None, "last": (0, 0), "moved": 0.0,
        "mode": None, "mouse": (0, 0)}
+
+# Persistent selection mode for the floating Outliner.
+_row_selection = set()
+_selection_anchor = None
+_selection_mode = 'SET'
+_selection_menu_open = False
+
+
+def _row_key(row):
+    return (row["kind"], row["name"])
+
+
+def _selection_popup_rect(rect):
+    x1, y1, x2, y2 = rect
+    width, item_h = 112, 26
+    left = x2 - width - PAD
+    top = y2 - HEAD - 3
+    return (left, top - item_h * 3, left + width, top)
+
+
+def _apply_row_selection(context, key):
+    """Apply the persistent Set / Extend / Range mode to a clicked row."""
+    global _row_selection, _selection_anchor
+    rows = _rows(context)
+    keys = [_row_key(row) for row in rows]
+    if key not in keys:
+        return
+    target = keys.index(key)
+    clicked_was_selected = key in _row_selection
+
+    if _selection_mode == 'SET':
+        chosen = {key}
+        _selection_anchor = key
+    elif _selection_mode == 'EXTEND':
+        chosen = set(_row_selection)
+        if key in chosen:
+            # Clicking an already selected row toggles it off. Do not make it
+            # the active object again.
+            chosen.remove(key)
+        else:
+            chosen.add(key)
+            if _selection_anchor not in keys:
+                _selection_anchor = key
+    else:  # RANGE: keep the original anchor until the mode is changed.
+        anchor = (keys.index(_selection_anchor)
+                  if _selection_anchor in keys else target)
+        lo, hi = sorted((anchor, target))
+        chosen = set(keys[lo:hi + 1])
+        if _selection_anchor not in keys:
+            _selection_anchor = key
+
+    _row_selection = chosen
+    selected_objects = {
+        row["obj"] for row in rows
+        if row["kind"] == 'obj' and _row_key(row) in chosen
+    }
+    if context.mode == 'OBJECT':
+        was_selected = clicked_was_selected and _selection_mode == 'EXTEND'
+        # Selection is mirrored to Blender; the clicked object only becomes
+        # active when it was newly added, never when Extend removes it.
+        for ob in list(context.selected_objects):
+            if ob not in selected_objects:
+                ob.select_set(False)
+        for ob in selected_objects:
+            ob.select_set(True)
+
+        if key[0] == 'obj':
+            clicked = bpy.data.objects.get(key[1])
+            if clicked is not None and clicked in selected_objects:
+                if _selection_mode != 'EXTEND' or not was_selected:
+                    context.view_layer.objects.active = clicked
+            elif clicked is not None and context.view_layer.objects.active == clicked:
+                remaining = next(iter(selected_objects), None)
+                context.view_layer.objects.active = remaining
+
+    collections = [row for row in rows
+                   if row["kind"] == 'coll' and _row_key(row) in chosen]
+    context.scene.nomad_ol_coll = (
+        collections[0]["name"] if len(collections) == 1
+        and not collections[0].get("root") else "")
+
+
 
 COL_BG = (0.06, 0.06, 0.07, 0.96)
 COL_ROW = (0.13, 0.13, 0.15, 1.0)
@@ -65,8 +147,9 @@ def _geom(context, w, h, nrows):
         x1 += panels.BTN + panels.PAD
     y2 = h - BAR_H - 10 - style.top_inset(context)
     y_lo = style._stack_top(context)
-    height = max(HEAD + 2 * PAD + ROW, min(y2 - y_lo,
-                                           HEAD + 2 * PAD + nrows * ROW))
+    min_height = HEAD + 2 * PAD + 3 * 26 + 6
+    height = max(min_height, min(y2 - y_lo,
+                                 HEAD + 2 * PAD + nrows * ROW))
     y1 = y2 - height
     return (x1, y1, x1 + W, y2), y2 - HEAD - PAD, y1 + PAD
 
@@ -84,8 +167,7 @@ def _head_buttons(rect):
     x1, y1, x2, y2 = rect
     out = []
     x = x2 - PAD
-    for key, glyph in (("close", "✕"), ("more", "≡"), ("remove", "-"),
-                       ("add", "+")):
+    for key, glyph in (("close", "✕"), ("more", "≡"), ("selection", "☷")):
         out.append((key, glyph, (x - 26, y2 - HEAD + 4, x, y2 - 4)))
         x -= 30
     return out
@@ -197,10 +279,16 @@ def draw(context, w, h, mx, my):
                  color=COL_TXT)
     for key, glyph, r in _head_buttons(rect):
         inside = _in(r, mx, my)
+        active_button = key == "selection" and _selection_menu_open
         drawing.rect(r[0], r[1], r[2], r[3],
-                     panels.COL_HOVER if inside else panels.COL_BTN)
+                     panels.COL_HOVER if inside or active_button
+                     else panels.COL_BTN)
         drawing.text((r[0] + r[2]) / 2, (r[1] + r[3]) / 2 - 7, glyph,
                      size=15, color=COL_TXT, align='CENTER')
+        if key == "selection":
+            mode_mark = {'SET': 'S', 'EXTEND': 'E', 'RANGE': 'R'}[_selection_mode]
+            drawing.text(r[2] - 5, r[1] + 2, mode_mark, size=8,
+                         color=COL_TXT, align='RIGHT')
 
     off = _snap()
     hover = _st["hover"]
@@ -210,8 +298,11 @@ def draw(context, w, h, mx, my):
         if ry1 < bot - 0.5 or ry2 > top + 0.5:
             continue
         bg = COL_ROW
-        if row["kind"] == 'obj' and active is not None \
-                and active.name == row["name"]:
+        if _row_key(row) in _row_selection:
+            bg = COL_SEL
+        elif (row["kind"] == 'obj' and active is not None
+              and not (sc.nomad_ol_coll and sc.nomad_ol_coll != ROOT)
+              and active.name == row["name"]):
             bg = COL_SEL
         elif row["kind"] == 'coll' and sc.nomad_ol_coll == row["name"]:
             bg = COL_SEL
@@ -259,6 +350,18 @@ def draw(context, w, h, mx, my):
         drawing.text(gx + 18, gy - 7, _st["src"][1][:20], size=13,
                      color=COL_TXT)
 
+    if _selection_menu_open:
+        popup = _selection_popup_rect(rect)
+        drawing.rect(*popup, COL_BG)
+        for index, (mode, label) in enumerate((
+                ('SET', "Set"), ('EXTEND', "Extend"), ('RANGE', "Range"))):
+            py2 = popup[3] - index * 26
+            item = (popup[0] + 2, py2 - 25, popup[2] - 2, py2 - 1)
+            color = COL_DROP if mode == _selection_mode else COL_ROW
+            drawing.rect(*item, color)
+            drawing.text(item[0] + 10, item[1] + 6, label, size=13,
+                         color=COL_TXT)
+
 
 # ----------------------------------------------------------------------
 # Interaction
@@ -270,20 +373,32 @@ def _head_action(context, key):
         visible = False
     elif key == "more":
         open_panel_deferred("NOMAD_PT_outliner")
-    elif key == "add":
-        defer_op("nomad", "outliner_coll", 'EXEC_DEFAULT', action='ADD')
-    elif key == "remove":
-        defer_op("nomad", "outliner_coll", 'EXEC_DEFAULT', action='REMOVE')
+    elif key == "selection":
+        global _selection_menu_open
+        _selection_menu_open = not _selection_menu_open
 
 
 def press(context, w, h, mx, my):
     """False | True | 'ol_scroll' | 'ol_item'."""
+    global _selection_mode, _selection_menu_open
     if not visible:
         return False
     rows = _rows(context)
     rect, top, bot = _geom(context, w, h, len(rows))
     if not _in(rect, mx, my):
         return False
+
+    if _selection_menu_open:
+        popup = _selection_popup_rect(rect)
+        if _in(popup, mx, my):
+            index = int((popup[3] - my) // 26)
+            modes = ('SET', 'EXTEND', 'RANGE')
+            if 0 <= index < len(modes):
+                _selection_mode = modes[index]
+            _selection_menu_open = False
+            return True
+        _selection_menu_open = False
+
     for key, glyph, r in _head_buttons(rect):
         if _in(r, mx, my):
             _head_action(context, key)
@@ -361,19 +476,7 @@ def wheel(area, region, mx, my, direction):
 
 def _tap(context, src):
     kind, name = src
-    sc = context.scene
-    if kind == 'obj':
-        ob = bpy.data.objects.get(name)
-        if ob is None:
-            return
-        sc.nomad_ol_coll = ""
-        if context.mode == 'OBJECT':
-            for o in context.selected_objects:
-                o.select_set(False)
-            ob.select_set(True)
-        context.view_layer.objects.active = ob
-    else:
-        sc.nomad_ol_coll = "" if sc.nomad_ol_coll == name else name
+    _apply_row_selection(context, (kind, name))
 
 
 def _drop(context, src, dst):

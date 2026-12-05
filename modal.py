@@ -155,6 +155,18 @@ def start_deferred(delay=0.05):
         if running:
             return None
 
+        # A click on the Sidebar can arrive while add-on registration is
+        # still completing its post-load cleanup. Do not start the modal in
+        # the middle of that cleanup: it resets modal state and viewport UI.
+        try:
+            from . import _post_pending, _registered
+            if not _registered:
+                return None
+            if _post_pending[0]:
+                return 0.1
+        except ImportError:
+            pass
+
         win, area, region = _view3d_override()
         if area is None:
             tries[0] += 1

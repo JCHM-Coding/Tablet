@@ -113,6 +113,52 @@ class NOMAD_PT_panel(bpy.types.Panel):
                             text="Start Tablet Mode", icon='PLAY')
 
 
+
+_LAYOUT_PREF_FIELDS = (
+    "nomad_sidebar_left", "nomad_undo_pos",
+    "nomad_nav_gizmo", "nomad_nav_gizmo_corner", "nomad_color_overlay",
+    "nomad_picker_corner", "nomad_picker_palette", "nomad_fav_bar",
+    "nomad_fav_side",
+)
+
+
+def _sync_layout_preferences(prefs, _context=None):
+    """Mirror global add-on settings to legacy Scene properties."""
+    for scene in bpy.data.scenes:
+        for name in _LAYOUT_PREF_FIELDS:
+            if hasattr(scene, name):
+                try:
+                    setattr(scene, name, getattr(prefs, name))
+                except (AttributeError, TypeError, ValueError, RuntimeError):
+                    pass
+
+
+def _migrate_layout_preferences():
+    """Import the previous file-local layout once, then make prefs authoritative."""
+    entry = bpy.context.preferences.addons.get(__package__)
+    if entry is None:
+        return
+    prefs = entry.preferences
+    if not getattr(prefs, "layout_migrated", False):
+        scene = bpy.context.scene
+        legacy = {}
+        if scene is not None:
+            for name in _LAYOUT_PREF_FIELDS:
+                if hasattr(scene, name):
+                    legacy[name] = getattr(scene, name)
+        # Capture first: update callbacks mirror values to all scenes.
+        for name, value in legacy.items():
+            setattr(prefs, name, value)
+        prefs.layout_migrated = True
+        _sync_layout_preferences(prefs)
+        try:
+            bpy.ops.wm.save_userpref()
+        except (RuntimeError, AttributeError):
+            pass
+    else:
+        _sync_layout_preferences(prefs)
+
+
 class NomadPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
@@ -150,32 +196,69 @@ class NomadPreferences(bpy.types.AddonPreferences):
         description="Size of the thumbnails of the brush browser and the "
                     "favorites popup")
 
+    # Global layout settings; Scene values below are compatibility mirrors.
+    nomad_sidebar_left: bpy.props.BoolProperty(
+        name="Tool Sidebar on Left", default=False,
+        update=_sync_layout_preferences)
+    nomad_undo_pos: bpy.props.EnumProperty(
+        name="Undo / Redo Position", default='CENTER',
+        items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
+               ('RIGHT', "Right", "")],
+        update=_sync_layout_preferences)
+    nomad_nav_gizmo: bpy.props.BoolProperty(
+        name="Navigate Gizmo", default=True,
+        update=_sync_layout_preferences)
+    nomad_nav_gizmo_corner: bpy.props.EnumProperty(
+        name="Navigate Gizmo Position", default='TOP_RIGHT',
+        items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")],
+        update=_sync_layout_preferences)
+    nomad_color_overlay: bpy.props.BoolProperty(
+        name="Color Picker", default=True,
+        update=_sync_layout_preferences)
+    nomad_picker_corner: bpy.props.EnumProperty(
+        name="Color Picker Position", default='BOTTOM_RIGHT',
+        items=[('BOTTOM_RIGHT', "Bottom Right", ""),
+               ('BOTTOM_LEFT', "Bottom Left", ""),
+               ('TOP_RIGHT', "Top Right", ""),
+               ('TOP_LEFT', "Top Left", "")],
+        update=_sync_layout_preferences)
+    nomad_picker_palette: bpy.props.EnumProperty(
+        name="Palette", default='BELOW',
+        items=[('BELOW', "Below", ""), ('ABOVE', "Above", "")],
+        update=_sync_layout_preferences)
+    nomad_fav_bar: bpy.props.BoolProperty(
+        name="Favorites Bar", default=False,
+        update=_sync_layout_preferences)
+    nomad_fav_side: bpy.props.EnumProperty(
+        name="Favorites Position", default='BOTTOM',
+        items=[('BOTTOM', "Bottom", ""), ('TOP', "Top", ""),
+               ('LEFT', "Left", ""), ('RIGHT', "Right", "")],
+        update=_sync_layout_preferences)
+    layout_migrated: bpy.props.BoolProperty(
+        name="Legacy layout migrated", default=False, options={'HIDDEN'})
+
     def draw(self, context):
         from . import requirements
         l = self.layout
         l.prop(self, "autostart")
 
-        l.operator("nomad.save_startup", icon='FILE_TICK')
-        sc = bpy.context.scene
-        if sc is not None and hasattr(sc, "nomad_undo_pos"):
-            box = l.box()
-            box.label(text="Tablet interface layout")
-            col = box.column(align=True)
-            col.prop(sc, "nomad_sidebar_left")
-            col.separator()
-            col.prop(sc, "nomad_undo_pos", text="Undo / Redo")
-            col.prop(sc, "nomad_nav_gizmo", text="Navigate Gizmo")
-            if hasattr(sc, "nomad_nav_gizmo_corner"):
-                col.prop(sc, "nomad_nav_gizmo_corner", text="Gizmo Position")
-            if hasattr(sc, "nomad_picker_corner"):
-                col.separator()
-                col.prop(sc, "nomad_color_overlay", text="Color Picker")
-                col.prop(sc, "nomad_picker_corner", text="Picker Position")
-                col.prop(sc, "nomad_picker_palette", text="Palette")
-            if hasattr(sc, "nomad_fav_bar"):
-                col.separator()
-                col.prop(sc, "nomad_fav_bar", text="Favorites Bar")
-                col.prop(sc, "nomad_fav_side", text="Favorites Position")
+        l.operator("nomad.save_startup", text="Save Tablet Preferences",
+                   icon='FILE_TICK')
+        box = l.box()
+        box.label(text="Tablet interface layout")
+        col = box.column(align=True)
+        col.prop(self, "nomad_sidebar_left")
+        col.separator()
+        col.prop(self, "nomad_undo_pos", text="Undo / Redo")
+        col.prop(self, "nomad_nav_gizmo", text="Navigate Gizmo")
+        col.prop(self, "nomad_nav_gizmo_corner", text="Gizmo Position")
+        col.separator()
+        col.prop(self, "nomad_color_overlay", text="Color Picker")
+        col.prop(self, "nomad_picker_corner", text="Picker Position")
+        col.prop(self, "nomad_picker_palette", text="Palette")
+        col.separator()
+        col.prop(self, "nomad_fav_bar", text="Favorites Bar")
+        col.prop(self, "nomad_fav_side", text="Favorites Position")
 
         box = l.box()
         box.label(text="Interface scale (0 = automatic)")
@@ -226,6 +309,9 @@ _handle = None
 _post_pending = [False]
 _quad_log = [0]
 _timers = []
+_registered = False
+_module_retry_counts = {}
+_module_retry_timers = []
 
 
 # ----------------------------------------------------------------------
@@ -263,9 +349,13 @@ def _when_ready(fn, first=3.0, tries=240):
         if _ready():
             try:
                 fn()
+                return None
             except Exception:
                 traceback.print_exc()
-            return None
+                # A sized viewport can exist before every Blender UI service
+                # is ready. Retry transient callback failures instead of
+                # silently abandoning addon initialization.
+                return 0.5 if count[0] < tries else None
         return 0.5 if count[0] < tries else None
     _timers.append(_run)
     try:
@@ -340,7 +430,10 @@ def _wait_for_click():
 
 def _post_load():
     """After startup or a file load, once the UI exists."""
-    _post_pending[0] = False
+    try:
+        _migrate_layout_preferences()
+    except Exception:
+        traceback.print_exc()
     modal.running = False
     modal._want_exit = False
     was_active = False
@@ -363,9 +456,11 @@ def _post_load():
             _start_modal()
     elif was_active or modal.any_fullscreen():
         modal.exit_fullscreen_deferred()
+    # Release manual starts only after all post-load cleanup is complete.
+    _post_pending[0] = False
 
 
-def _schedule_post_load(first=3.0):
+def _schedule_post_load(first=0.1):
     if _post_pending[0]:
         return
     _post_pending[0] = True
@@ -379,6 +474,73 @@ def _cancel_timers():
         except (ValueError, RuntimeError):
             pass
     _timers.clear()
+
+
+def _cancel_module_retry_timers():
+    for fn in _module_retry_timers:
+        try:
+            bpy.app.timers.unregister(fn)
+        except (ValueError, RuntimeError):
+            pass
+    _module_retry_timers.clear()
+    _module_retry_counts.clear()
+
+
+def _register_module(mod, retry=True):
+    """Register a module, retrying transient startup failures safely."""
+    fn = getattr(mod, "register", None)
+    if fn is None:
+        return True
+    try:
+        fn()
+        _module_retry_counts.pop(mod.__name__, None)
+        return True
+    except Exception:
+        print(f"NomadUI: register failed in {mod.__name__}; will retry")
+        traceback.print_exc()
+        # A module may have registered some classes before failing. Roll back
+        # that partial state before another attempt.
+        cleanup = getattr(mod, "unregister", None)
+        if cleanup is not None:
+            try:
+                cleanup()
+            except Exception:
+                traceback.print_exc()
+        if retry and not safety.exiting():
+            count = _module_retry_counts.get(mod.__name__, 0) + 1
+            _module_retry_counts[mod.__name__] = count
+            if count <= 5:
+                def _retry(target=mod):
+                    if safety.exiting():
+                        return None
+                    if _register_module(target, retry=False):
+                        return None
+                    attempts = _module_retry_counts.get(target.__name__, 0)
+                    if attempts < 5:
+                        _module_retry_counts[target.__name__] = attempts + 1
+                        return 0.75
+                    print(f"NomadUI: giving up registering {target.__name__}")
+                    return None
+                _module_retry_timers.append(_retry)
+                try:
+                    bpy.app.timers.register(_retry, first_interval=0.75,
+                                            persistent=True)
+                except (RuntimeError, ValueError):
+                    pass
+        return False
+
+
+def _register_class_once(cls):
+    """Avoid duplicate RNA registrations after an interrupted enable cycle."""
+    existing = getattr(bpy.types, cls.__name__, None)
+    if existing is cls:
+        return
+    if existing is not None:
+        try:
+            bpy.utils.unregister_class(existing)
+        except (RuntimeError, TypeError):
+            pass
+    bpy.utils.register_class(cls)
 
 
 @persistent
@@ -493,60 +655,69 @@ def _draw_all():
 # ----------------------------------------------------------------------
 
 def register():
-    bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
-    bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
-        default=False)
-    bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
-        name="Color Picker", default=True)
-    bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
-        name="Navigate Gizmo", default=True)
-    bpy.types.Scene.nomad_fav_bar = bpy.props.BoolProperty(
-        name="Favorites Bar", default=False)
-    bpy.types.Scene.nomad_undo_pos = bpy.props.EnumProperty(
-        name="Undo / Redo Position", default='CENTER',
-        description="Where the Undo / Redo pill sits at the bottom",
-        items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
-               ('RIGHT', "Right", "")])
-    bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
-        name="Navigate Gizmo Position", default='TOP_RIGHT',
-        description="Top corner of the viewport for the navigation gizmo",
-        items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
+    global _handle, _registered
+    if _registered:
+        return
+
+    if not hasattr(bpy.types.Scene, "nomad_ui_active"):
+        bpy.types.Scene.nomad_ui_active = bpy.props.BoolProperty(default=False)
+    if not hasattr(bpy.types.Scene, "nomad_scrub_visible"):
+        bpy.types.Scene.nomad_scrub_visible = bpy.props.BoolProperty(
+            default=False)
+    if not hasattr(bpy.types.Scene, "nomad_color_overlay"):
+        bpy.types.Scene.nomad_color_overlay = bpy.props.BoolProperty(
+            name="Color Picker", default=True)
+    if not hasattr(bpy.types.Scene, "nomad_nav_gizmo"):
+        bpy.types.Scene.nomad_nav_gizmo = bpy.props.BoolProperty(
+            name="Navigate Gizmo", default=True)
+    if not hasattr(bpy.types.Scene, "nomad_fav_bar"):
+        bpy.types.Scene.nomad_fav_bar = bpy.props.BoolProperty(
+            name="Favorites Bar", default=False)
+    if not hasattr(bpy.types.Scene, "nomad_undo_pos"):
+        bpy.types.Scene.nomad_undo_pos = bpy.props.EnumProperty(
+            name="Undo / Redo Position", default='CENTER',
+            description="Where the Undo / Redo pill sits at the bottom",
+            items=[('CENTER', "Center", ""), ('LEFT', "Left", ""),
+                   ('RIGHT', "Right", "")])
+    if not hasattr(bpy.types.Scene, "nomad_nav_gizmo_corner"):
+        bpy.types.Scene.nomad_nav_gizmo_corner = bpy.props.EnumProperty(
+            name="Navigate Gizmo Position", default='TOP_RIGHT',
+            description="Top corner of the viewport for the navigation gizmo",
+            items=[('TOP_RIGHT', "Top Right", ""), ('TOP_LEFT', "Top Left", "")])
     for cls in CLASSES + (NOMAD_OT_wait_splash,):
-        bpy.utils.register_class(cls)
+        _register_class_once(cls)
 
     for mod in MODULES:
-        fn = getattr(mod, "register", None)
-        if fn is None:
-            continue
-        try:
-            fn()
-        except Exception:
-            print(f"NomadUI: register failed in {mod.__name__}")
-            traceback.print_exc()
+        _register_module(mod)
 
-    global _handle
-    _handle = bpy.types.SpaceView3D.draw_handler_add(
-        _draw_all, (), 'WINDOW', 'POST_PIXEL')
+    if _handle is None:
+        _handle = bpy.types.SpaceView3D.draw_handler_add(
+            _draw_all, (), 'WINDOW', 'POST_PIXEL')
 
-    bpy.app.handlers.load_post.append(_on_load)
-    bpy.app.handlers.load_factory_startup_post.append(_on_load)
-    bpy.app.handlers.save_pre.append(_on_save_pre)
-    bpy.app.handlers.save_post.append(_on_save_post)
+    for handlers, callback in (
+            (bpy.app.handlers.load_post, _on_load),
+            (bpy.app.handlers.load_factory_startup_post, _on_load),
+            (bpy.app.handlers.save_pre, _on_save_pre),
+            (bpy.app.handlers.save_post, _on_save_post)):
+        if callback not in handlers:
+            handlers.append(callback)
     _gate["click"] = True
-    _schedule_post_load(first=3.0)
-    try:
-        style.install()
-    except Exception:
-        traceback.print_exc()
+    _schedule_post_load(first=0.1)
+    # UI-dependent wrappers must be installed only after Blender has created
+    # a real, sized viewport. This avoids startup timing failures.
+    _when_ready(style.install, first=0.5, tries=120)
+    _registered = True
 
 
 def unregister():
-    global _handle
+    global _handle, _registered
 
     if safety.quitting():
         return          # Blender is closing: touch nothing at all
 
     _cancel_timers()
+    _cancel_module_retry_timers()
+    _post_pending[0] = False
 
     for lst, fn in ((bpy.app.handlers.load_post, _on_load),
                     (bpy.app.handlers.load_factory_startup_post, _on_load),
@@ -596,10 +767,11 @@ def unregister():
             bpy.utils.unregister_class(cls)
         except RuntimeError:
             pass
+    _registered = False
     for name in ("nomad_ui_active", "nomad_scrub_visible",
                  "nomad_color_overlay", "nomad_nav_gizmo",
                  "nomad_fav_bar", "nomad_undo_pos",
-                 "nomad_sidebar_right", "nomad_nav_gizmo_corner"):
+                 "nomad_nav_gizmo_corner"):
         if hasattr(bpy.types.Scene, name):
             delattr(bpy.types.Scene, name)
 
