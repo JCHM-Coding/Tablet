@@ -111,6 +111,10 @@ class NOMAD_MT_modes(bpy.types.Menu):
             ('SCULPT', "Sculpt Mode", 'SCULPTMODE_HLT'),
             ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
         ],
+        'POINTCLOUD': [
+            ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
+            ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
+        ],
         'GREASEPENCIL': [
             ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
             ('EDIT_GREASE_PENCIL', "Edit Mode", 'EDITMODE_HLT'),
@@ -138,10 +142,7 @@ class NOMAD_MT_modes(bpy.types.Menu):
 
         modes = self.MODES.get(obj.type)
         if modes is None:
-            modes = [
-                ('OBJECT', "Object Mode", 'OBJECT_DATAMODE'),
-                ('EDIT', "Edit Mode", 'EDITMODE_HLT'),
-            ]
+            modes = [('OBJECT', "Object Mode", 'OBJECT_DATAMODE')]
 
         for mode, label, icon in modes:
             op = layout.operator("object.mode_set", text=label, icon=icon)
