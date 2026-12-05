@@ -54,6 +54,7 @@ def _apply_row_selection(context, key):
     if key not in keys:
         return
     target = keys.index(key)
+    clicked_was_selected = key in _row_selection
 
     if _selection_mode == 'SET':
         chosen = {key}
@@ -82,7 +83,7 @@ def _apply_row_selection(context, key):
         if row["kind"] == 'obj' and _row_key(row) in chosen
     }
     if context.mode == 'OBJECT':
-        was_selected = key in _row_selection and _selection_mode == 'EXTEND'
+        was_selected = clicked_was_selected and _selection_mode == 'EXTEND'
         # Selection is mirrored to Blender; the clicked object only becomes
         # active when it was newly added, never when Extend removes it.
         for ob in list(context.selected_objects):
