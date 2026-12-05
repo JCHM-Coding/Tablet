@@ -430,7 +430,6 @@ def _wait_for_click():
 
 def _post_load():
     """After startup or a file load, once the UI exists."""
-    _post_pending[0] = False
     try:
         _migrate_layout_preferences()
     except Exception:
@@ -457,9 +456,11 @@ def _post_load():
             _start_modal()
     elif was_active or modal.any_fullscreen():
         modal.exit_fullscreen_deferred()
+    # Release manual starts only after all post-load cleanup is complete.
+    _post_pending[0] = False
 
 
-def _schedule_post_load(first=3.0):
+def _schedule_post_load(first=0.1):
     if _post_pending[0]:
         return
     _post_pending[0] = True
@@ -701,7 +702,7 @@ def register():
         if callback not in handlers:
             handlers.append(callback)
     _gate["click"] = True
-    _schedule_post_load(first=3.0)
+    _schedule_post_load(first=0.1)
     # UI-dependent wrappers must be installed only after Blender has created
     # a real, sized viewport. This avoids startup timing failures.
     _when_ready(style.install, first=0.5, tries=120)
@@ -716,6 +717,7 @@ def unregister():
 
     _cancel_timers()
     _cancel_module_retry_timers()
+    _post_pending[0] = False
 
     for lst, fn in ((bpy.app.handlers.load_post, _on_load),
                     (bpy.app.handlers.load_factory_startup_post, _on_load),
