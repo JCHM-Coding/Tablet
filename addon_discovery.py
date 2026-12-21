@@ -194,6 +194,18 @@ def _draw_q_addon_tools(self, context):
                     text="Discovery Diagnostics...", icon='INFO')
 
 
+class NOMAD_MT_quick_favorites(bpy.types.Menu):
+    """Tablet Q menu: native Quick Favorites plus discovered add-on tools."""
+    bl_idname = "NOMAD_MT_quick_favorites"
+    bl_label = "Quick Favorites"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.operator("wm.call_menu", text="Quick Favorites", icon='MENU_PANEL').name = "SCREEN_MT_user_menu"
+        layout.separator()
+        _draw_q_addon_tools(self, context)
+
+
 class NOMAD_OT_addon_diagnostics(bpy.types.Operator):
     """Show which enabled add-on panels and toolbar tools Tablet discovers."""
     bl_idname = "nomad.addon_discovery_diagnostics"
@@ -265,7 +277,7 @@ class NOMAD_OT_addon_diagnostics(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels, NOMAD_OT_addon_diagnostics)
+CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels, NOMAD_MT_quick_favorites, NOMAD_OT_addon_diagnostics)
 
 
 def register():
@@ -292,30 +304,10 @@ def register():
     print("Tablet add-on discovery: class registration complete; "
           f"registered={registered}, failed={failed}")
 
-    menu = getattr(bpy.types, "SCREEN_MT_user_menu", None)
-    if menu is None:
-        print("Tablet add-on discovery: SCREEN_MT_user_menu is unavailable")
-    else:
-        try:
-            menu.remove(_draw_q_addon_tools)
-        except Exception:
-            pass
-        try:
-            menu.append(_draw_q_addon_tools)
-            print("Tablet add-on discovery: Q menu callback appended")
-        except Exception as exc:
-            print(f"Tablet add-on Q menu: could not append callback: {exc}")
     print("Tablet add-on discovery: register() finished")
 
 
 def unregister():
-    menu = getattr(bpy.types, "SCREEN_MT_user_menu", None)
-    if menu is not None:
-        try:
-            menu.remove(_draw_q_addon_tools)
-        except Exception:
-            pass
-
     for cls in reversed(CLASSES):
         try:
             bpy.utils.unregister_class(cls)
