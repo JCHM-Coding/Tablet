@@ -73,9 +73,13 @@ def _sidebar_panel_candidates():
                 or getattr(cls, "bl_region_type", "") != 'UI'
                 or not getattr(cls, "bl_category", "")):
             continue
+        rna = getattr(cls, "bl_rna", None)
+        ident = (getattr(cls, "bl_idname", "")
+                 or getattr(rna, "identifier", "")
+                 or getattr(cls, "__name__", ""))
         candidates.append((
             str(getattr(cls, "__module__", "")),
-            str(getattr(cls, "bl_idname", "")),
+            str(ident),
             str(getattr(cls, "bl_label", "") or ""),
             str(getattr(cls, "bl_category", "")),
         ))
@@ -105,7 +109,10 @@ def _groups(kind):
                     or getattr(cls, "bl_region_type", "") != 'UI'
                     or not getattr(cls, "bl_category", "")):
                 continue
-            ident = getattr(cls, "bl_idname", "")
+            rna = getattr(cls, "bl_rna", None)
+            ident = (getattr(cls, "bl_idname", "")
+                     or getattr(rna, "identifier", "")
+                     or getattr(cls, "__name__", ""))
             label = getattr(cls, "bl_label", "") or ident
             if not ident or not label:
                 continue
