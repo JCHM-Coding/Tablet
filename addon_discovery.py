@@ -163,36 +163,37 @@ def _mode_matches(tool_mode, current_mode):
 
 def _draw_q_addon_tools(self, context):
     groups = tool_groups()
-    if not groups:
-        return
-
     layout = self.layout
     layout.separator()
     layout.label(text="Add-on Tools", icon='PLUGIN')
 
-    # A tool identifier should appear only once, even if an add-on registers
-    # multiple wrapper classes for the same tool.
-    seen_tool_ids = set()
-    for addon_name, _module, tools in groups:
-        available = [
-            item for item in tools
-            if _mode_matches(item[2], context.mode)
-            and item[1] not in seen_tool_ids
-        ]
-        if not available:
-            continue
+    if not groups:
+        layout.label(text="No add-on toolbar tools detected", icon='INFO')
+    else:
+        seen_tool_ids = set()
+        for addon_name, _module, tools in groups:
+            available = [
+                item for item in tools
+                if _mode_matches(item[2], context.mode)
+                and item[1] not in seen_tool_ids
+            ]
+            if not available:
+                continue
 
-        layout.label(text=addon_name, icon='TOOL_SETTINGS')
-        for label, tool_id, _mode in available:
-            seen_tool_ids.add(tool_id)
-            op = layout.operator("wm.tool_set_by_id", text=label,
-                                 icon='TOOL_SETTINGS')
-            op.name = tool_id
-            op.space_type = 'VIEW_3D'
-        layout.separator()
+            layout.label(text=addon_name, icon='TOOL_SETTINGS')
+            for label, tool_id, _mode in available:
+                seen_tool_ids.add(tool_id)
+                op = layout.operator("wm.tool_set_by_id", text=label,
+                                     icon='TOOL_SETTINGS')
+                op.name = tool_id
+                op.space_type = 'VIEW_3D'
+            layout.separator()
 
+    layout.separator()
+    layout.operator(NOMAD_OT_addon_diagnostics.bl_idname,
+                    text="Discovery Diagnostics...", icon='INFO')
 
-CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels)
+CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels, NOMAD_OT_addon_diagnostics)
 
 
 def register():
