@@ -96,12 +96,9 @@ def _groups(kind):
         if owner is None:
             continue
 
-        # These integrations are intentionally excluded from Tablet.
-        # RetopoFlow currently fails during tool activation in Blender 5.4;
-        # BoxCutter and HardOps were removed after integration problems.
+        # Discover enabled add-ons generically, including RetopoFlow,
+        # BoxCutter and HardOps. Tablet does not modify their own code.
         addon_id = owner[0].rsplit(".", 1)[-1].casefold()
-        if addon_id in {"retopoflow", "boxcutter", "hardops"}:
-            continue
 
         if kind == "panels":
             # Tablet has its own UI, and Ucupaint keeps its dedicated
