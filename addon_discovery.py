@@ -201,7 +201,7 @@ class NOMAD_MT_quick_favorites(bpy.types.Menu):
 
     def draw(self, context):
         layout = self.layout
-        layout.operator("wm.call_menu", text="Quick Favorites", icon='MENU_PANEL').name = "SCREEN_MT_user_menu"
+        layout.operator("wm.call_menu", text="Quick Favorites").name = "SCREEN_MT_user_menu"
         layout.separator()
         _draw_q_addon_tools(self, context)
 
