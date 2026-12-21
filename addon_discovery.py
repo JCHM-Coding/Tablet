@@ -269,9 +269,13 @@ CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels, NOMAD_OT_addon_diag
 
 
 def register():
+    print("Tablet add-on discovery: register() entered")
+    registered = []
+    failed = []
     for cls in CLASSES:
         existing = getattr(bpy.types, cls.__name__, None)
         if existing is cls:
+            registered.append(cls.__name__ + " (already registered)")
             continue
         if existing is not None:
             try:
@@ -280,19 +284,28 @@ def register():
                 print(f"Tablet add-on discovery: could not replace {cls.__name__}: {exc}")
         try:
             bpy.utils.register_class(cls)
+            registered.append(cls.__name__)
         except (RuntimeError, ValueError, TypeError) as exc:
+            failed.append(cls.__name__)
             print(f"Tablet add-on discovery: could not register {cls.__name__}: {exc}")
 
+    print("Tablet add-on discovery: class registration complete; "
+          f"registered={registered}, failed={failed}")
+
     menu = getattr(bpy.types, "SCREEN_MT_user_menu", None)
-    if menu is not None:
+    if menu is None:
+        print("Tablet add-on discovery: SCREEN_MT_user_menu is unavailable")
+    else:
         try:
             menu.remove(_draw_q_addon_tools)
         except Exception:
             pass
         try:
             menu.append(_draw_q_addon_tools)
+            print("Tablet add-on discovery: Q menu callback appended")
         except Exception as exc:
-            print(f"Tablet add-on Q menu: {exc}")
+            print(f"Tablet add-on Q menu: could not append callback: {exc}")
+    print("Tablet add-on discovery: register() finished")
 
 
 def unregister():
