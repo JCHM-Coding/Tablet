@@ -66,6 +66,13 @@ def _groups(kind):
         if owner is None:
             continue
 
+        # RetopoFlow is intentionally neutralized in Tablet. Its current
+        # Blender 5.4 extension build exposes tools that fail during
+        # activation, so do not offer its panels or toolbar tools here.
+        addon_id = owner[0].rsplit(".", 1)[-1].casefold()
+        if addon_id == "retopoflow":
+            continue
+
         if kind == "panels":
             if (getattr(cls, "bl_space_type", "") != 'VIEW_3D'
                     or getattr(cls, "bl_region_type", "") != 'UI'
