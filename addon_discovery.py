@@ -193,6 +193,78 @@ def _draw_q_addon_tools(self, context):
     layout.operator(NOMAD_OT_addon_diagnostics.bl_idname,
                     text="Discovery Diagnostics...", icon='INFO')
 
+
+class NOMAD_OT_addon_diagnostics(bpy.types.Operator):
+    """Show which enabled add-on panels and toolbar tools Tablet discovers."""
+    bl_idname = "nomad.addon_discovery_diagnostics"
+    bl_label = "Tablet: Add-on Discovery Diagnostics"
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=720)
+
+    def _snapshot(self):
+        return _addon_records(), sidebar_groups(), tool_groups()
+
+    def draw(self, context):
+        layout = self.layout
+        addons, panels, tools = self._snapshot()
+        panel_count = sum(len(items) for _label, _module, items in panels)
+        tool_count = sum(len(items) for _label, _module, items in tools)
+
+        col = layout.column(align=True)
+        col.label(text=f"Enabled add-ons recognized: {len(addons)}", icon='PLUGIN')
+        col.label(text=f"Sidebar panels detected: {panel_count}", icon='PANEL_CLOSE')
+        col.label(text=f"Toolbar tools detected: {tool_count}", icon='TOOL_SETTINGS')
+
+        box = layout.box()
+        box.label(text="Sidebar panels", icon='PANEL_CLOSE')
+        if not panels:
+            box.label(text="No add-on sidebar panels detected", icon='INFO')
+        for addon_label, module, items in panels:
+            group = box.column(align=True)
+            group.label(text=f"{addon_label}  [{module}]", icon='PLUGIN')
+            for label, panel_id, category in items:
+                group.label(text=f"{label}  ·  {category}  ({panel_id})")
+
+        box = layout.box()
+        box.label(text="Toolbar tools", icon='TOOL_SETTINGS')
+        if not tools:
+            box.label(text="No add-on toolbar tools detected", icon='INFO')
+        for addon_label, module, items in tools:
+            group = box.column(align=True)
+            group.label(text=f"{addon_label}  [{module}]", icon='PLUGIN')
+            for label, tool_id, mode in items:
+                suffix = f"  ·  {mode}" if mode else ""
+                group.label(text=f"{label}{suffix}  ({tool_id})")
+
+        box = layout.box()
+        box.label(text="Enabled add-on modules")
+        if not addons:
+            box.label(text="No enabled add-on modules found", icon='INFO')
+        for module, label in addons:
+            box.label(text=f"{label}  [{module}]")
+
+    def execute(self, context):
+        addons, panels, tools = self._snapshot()
+        panel_count = sum(len(items) for _label, _module, items in panels)
+        tool_count = sum(len(items) for _label, _module, items in tools)
+        print("\n========== Tablet Add-on Discovery ==========")
+        print(f"Enabled add-ons recognized: {len(addons)}")
+        for module, label in addons:
+            print(f"  ADDON: {label} [{module}]")
+        print(f"Sidebar panels detected: {panel_count}")
+        for label, module, items in panels:
+            for name, panel_id, category in items:
+                print(f"  PANEL: {label} [{module}] / {name} ({category}) [{panel_id}]")
+        print(f"Toolbar tools detected: {tool_count}")
+        for label, module, items in tools:
+            for name, tool_id, mode in items:
+                print(f"  TOOL: {label} [{module}] / {name} ({mode or 'all modes'}) [{tool_id}]")
+        print("========== End Tablet Add-on Discovery ==========")
+        self.report({'INFO'}, f"Detected {panel_count} panels and {tool_count} tools; full report printed to the system console")
+        return {'FINISHED'}
+
+
 CLASSES = (NOMAD_OT_open_addon_panel, NOMAD_MT_addon_panels, NOMAD_OT_addon_diagnostics)
 
 
