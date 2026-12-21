@@ -158,8 +158,14 @@ def _draw_q_addon_tools(self, context):
     layout.separator()
     layout.label(text="Add-on Tools", icon='PLUGIN')
     for addon_name, _module, tools in groups:
+        available = [item for item in tools
+                     if not item[2] or item[2] in {
+                         context.mode, 'OBJECT' if context.mode == 'OBJECT'
+                         else context.mode}]
+        if not available:
+            continue
         layout.label(text=addon_name, icon='TOOL_SETTINGS')
-        for label, tool_id, _mode in tools:
+        for label, tool_id, _mode in available:
             op = layout.operator("wm.tool_set_by_id", text=label,
                                  icon='TOOL_SETTINGS')
             op.name = tool_id
