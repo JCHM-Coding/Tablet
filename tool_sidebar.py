@@ -805,7 +805,7 @@ def press(context, w, h, mx, my):
         print(f"NomadUI tools: '{tip}'")
         if key == "qf":
             from .sculpt_popups import open_menu_deferred
-            open_menu_deferred("SCREEN_MT_user_menu")     # the Q menu
+            open_menu_deferred("NOMAD_MT_quick_favorites")  # Tablet Q menu
         elif key == "qf_select":
             from .sculpt_popups import defer_op
             defer_op("object", "select_all", action='TOGGLE')
