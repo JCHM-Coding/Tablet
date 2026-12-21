@@ -51,9 +51,35 @@ def _addon_records():
 
 
 def _owner(module_name, records):
+    # Prefer the full registered module name. Blender Extensions can expose
+    # their enabled id as "bl_ext.<repo>.<addon>" while classes inside the
+    # extension report a shorter module path such as "<addon>.panels".
     matches = [(name, label) for name, label in records
                if module_name == name or module_name.startswith(name + ".")]
-    return max(matches, key=lambda item: len(item[0])) if matches else None
+    if matches:
+        return max(matches, key=lambda item: len(item[0]))
+
+    module_root = module_name.split(".", 1)[0]
+    aliases = [(name, label) for name, label in records
+               if module_root == name.rsplit(".", 1)[-1]]
+    # Do not guess if two enabled add-ons have the same short module name.
+    return aliases[0] if len(aliases) == 1 else None
+
+
+def _sidebar_panel_candidates():
+    candidates = []
+    for cls in _walk_subclasses(bpy.types.Panel):
+        if (getattr(cls, "bl_space_type", "") != 'VIEW_3D'
+                or getattr(cls, "bl_region_type", "") != 'UI'
+                or not getattr(cls, "bl_category", "")):
+            continue
+        candidates.append((
+            str(getattr(cls, "__module__", "")),
+            str(getattr(cls, "bl_idname", "")),
+            str(getattr(cls, "bl_label", "") or ""),
+            str(getattr(cls, "bl_category", "")),
+        ))
+    return sorted(candidates, key=lambda item: (item[0], item[1]))
 
 
 def _groups(kind):
@@ -266,9 +292,15 @@ class NOMAD_OT_addon_diagnostics(bpy.types.Operator):
 
     def execute(self, context):
         addons, panels, tools = self._snapshot()
+        candidates = _sidebar_panel_candidates()
         panel_count = sum(len(items) for _label, _module, items in panels)
         tool_count = sum(len(items) for _label, _module, items in tools)
         print("\n========== Tablet Add-on Discovery ==========")
+        print(f"View 3D sidebar panel classes visible: {len(candidates)}")
+        if not panels and candidates:
+            print("  Unmatched sidebar panel candidates:")
+            for module, panel_id, label, category in candidates:
+                print(f"  CANDIDATE: {label or panel_id} · {category} [{module}] ({panel_id})")
         print(f"Enabled add-ons recognized: {len(addons)}")
         for module, label in addons:
             print(f"  ADDON: {label} [{module}]")
