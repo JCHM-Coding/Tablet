@@ -98,26 +98,34 @@ def _groups(kind):
 
         # These integrations are intentionally excluded from Tablet.
         # RetopoFlow currently fails during tool activation in Blender 5.4;
-        # BoxCutter and HardOps were also removed from Tablet after causing
-        # integration problems. Keep their tools and panels out of discovery.
+        # BoxCutter and HardOps were removed after integration problems.
         addon_id = owner[0].rsplit(".", 1)[-1].casefold()
         if addon_id in {"retopoflow", "boxcutter", "hardops"}:
             continue
 
         if kind == "panels":
+            # Tablet has its own UI, and Ucupaint keeps its dedicated
+            # integration. Neither should be duplicated in the Add-ons menu.
+            if addon_id in {"tablet", "ucupaint"}:
+                continue
             if (getattr(cls, "bl_space_type", "") != 'VIEW_3D'
                     or getattr(cls, "bl_region_type", "") != 'UI'
                     or not getattr(cls, "bl_category", "")):
+                continue
+            label = str(getattr(cls, "bl_label", "") or "").strip()
+            category = str(getattr(cls, "bl_category", "") or "").strip()
+            # glTF Material Variants is a panel, not a standalone N-panel tab.
+            if (addon_id == "io_scene_gltf2"
+                    and label.casefold() == "gltf material variants"):
                 continue
             rna = getattr(cls, "bl_rna", None)
             ident = (getattr(cls, "bl_idname", "")
                      or getattr(rna, "identifier", "")
                      or getattr(cls, "__name__", ""))
-            label = getattr(cls, "bl_label", "") or ident
-            if not ident or not label:
+            label = label or str(ident)
+            if not ident or not label or not category:
                 continue
-            item = (str(label), str(ident), str(getattr(
-                cls, "bl_category", "")))
+            item = (label, str(ident), category)
         else:
             if getattr(cls, "bl_space_type", "") != 'VIEW_3D':
                 continue
