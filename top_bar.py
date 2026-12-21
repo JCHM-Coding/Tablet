@@ -336,9 +336,16 @@ def _obj_data(op, area):
 def _assets_popup(op, area):
     from . import asset_gpu
     asset_gpu.toggle()
+
+
+def _addons_popup(op, area):
+    from .sculpt_popups import open_menu_deferred
+    open_menu_deferred("NOMAD_MT_addon_panels")
+
     
 
 RIGHT_ASSETS = ("❏", "Assets", _assets_popup)
+RIGHT_ADDONS = ("⊞", "Add-ons", _addons_popup)
 
 
 def _poselib_popup(op, area):
@@ -516,6 +523,9 @@ def _right_buttons(context):
     from . import requirements
     out = [b for b in _right_buttons_raw(context)
            if b not in (RIGHT_SETTINGS, RIGHT_EXIT)]
+    from . import addon_discovery
+    if addon_discovery.has_sidebar_panels():
+        out.append(RIGHT_ADDONS)
     if not requirements.enabled("pose_library"):
         out = [b for b in out if b is not RIGHT_POSELIB]
     if _supports_materials(context):       # only for objects with materials

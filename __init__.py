@@ -15,7 +15,7 @@ import bpy
 import gpu
 from bpy.app.handlers import persistent
 
-from . import (safety, drawing, top_bar, modal, panels, modifiers_panel,
+from . import (safety, drawing, top_bar, modal, panels, addon_discovery, modifiers_panel,
                outliner_panel, sculpt_popups, material_panel,
                render_view_panels, color_overlay, brush_shelf, tool_sidebar,
                expand, sculpt_panels, object_panels, mesh_panels,
@@ -25,7 +25,7 @@ from . import (safety, drawing, top_bar, modal, panels, modifiers_panel,
                style, fav_bar, nav_gizmo, timeline_ext, graph_ext, nla_ext, driver_ext,
                requirements, pose_assets, requirements, pose_assets, clip_panels, graph_panels, ds_panels, dope_gp, edit_ops, surface_move, startup_save, graph_ext)
 
-MODULES = (modifiers_panel, outliner_panel, sculpt_popups, material_panel,
+MODULES = (addon_discovery, modifiers_panel, outliner_panel, sculpt_popups, material_panel,
            render_view_panels, color_overlay, brush_shelf, tool_sidebar,
            expand, sculpt_panels, object_panels, mesh_panels, pose_panels,
            gp_panels, texture_panels, paint_panels, curve_panels,
